@@ -1,0 +1,34 @@
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-500.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource/fredoka/latin-500.css";
+@import "@fontsource/fredoka/latin-600.css";
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-soft: #eff6ff;
+  --color-accent: #facc15;
+  --color-accent-dark: #eab308;
+  --color-ink: #0f172a;
+  --color-body: #475569;
+  --color-line: #e2e8f0;
+  --color-surface: #f8fafc;
+  --color-paper: #ffffff;
+
+  --font-sans: "Poppins", system-ui, sans-serif;
+  --font-display: "Fredoka", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-body antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold text-ink;
+  }
+}
