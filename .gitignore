@@ -23,6 +23,9 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
+# vercel
+.vercel/
+
 # local backups
 backups/
 *.dump

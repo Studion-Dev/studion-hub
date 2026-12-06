@@ -107,19 +107,24 @@ Semua teks, harga, dan benefit dibaca dari `site_content`; fallback ada di `src/
 
 ## Deploy
 
-Project memakai adapter Node standalone.
+Project memakai adapter **Vercel** (`@astrojs/vercel`).
 
-```bash
-pnpm build
-node --env-file=.env dist/server/entry.mjs
-```
+1. Hubungkan repo ke Vercel.
+2. Framework Preset: **Astro**.
+3. Build Command: `pnpm build`.
+4. Output Directory: kosongkan (adapter Vercel mengatur output sendiri; jangan isi `dist`).
+5. Tambahkan environment variable untuk Production dan Preview:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+6. Deploy, lalu set custom domain di Project → Domains.
 
-- Sediakan `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di environment runtime.
-- Gunakan reverse proxy HTTPS (mis. Nginx/Caddy) dan jalankan proses Node di belakangnya.
-- Set `HOST` dan `PORT` sesuai server, lalu arahkan domain ke reverse proxy.
-- Perbarui Site URL dan redirect URL di Supabase Auth ke domain produksi.
-- Jika pindah ke Vercel/Netlify/Cloudflare, ganti adapter dan sesuaikan `astro.config.mjs`.
-- Backup database sebelum deploy; lihat `docs/backup.md`.
+Catatan:
+
+- `pnpm-workspace.yaml` mengatur `nodeLinker: hoisted`. Ini diperlukan karena adapter Vercel membuat symlink saat membundel function, dan Windows tanpa Developer Mode menolak symlink (`EPERM`). Di Vercel (Linux) linker ini tetap kompatibel.
+- Jika semua halaman 404 padahal build sukses, cek bahwa adapter masih `@astrojs/vercel` dan Output Directory di Vercel **kosong** (bukan `dist`). Output yang benar ada di `.vercel/output`.
+- Jangan commit folder `.vercel/`; folder itu sudah di-ignore.
+
+Untuk VPS/Node, ganti adapter ke `@astrojs/node` dan jalankan `node dist/server/entry.mjs` dengan env runtime. Backup database sebelum deploy; lihat `docs/backup.md`.
 
 ## Migrasi database
 

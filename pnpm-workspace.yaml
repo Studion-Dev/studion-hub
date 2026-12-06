@@ -1,0 +1,3 @@
+# Adapter Vercel membuat symlink saat bundling function.
+# Windows tanpa Developer Mode menolak symlink (EPERM), jadi pakai linker hoisted.
+nodeLinker: hoisted
