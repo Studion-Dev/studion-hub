@@ -1,0 +1,126 @@
+---
+import type { LandingContent } from '../../config/landing';
+import { buildWhatsAppUrl } from '../../lib/whatsapp';
+import Icon from './Icon.astro';
+
+interface Props {
+	process: LandingContent['process'];
+	whatsapp: LandingContent['whatsapp'];
+}
+
+const { process, whatsapp } = Astro.props;
+---
+
+<section id="proses" class="relative mx-auto w-full max-w-6xl scroll-mt-28 overflow-hidden px-4 py-16 md:py-24">
+	<div class="mx-auto mb-16 flex max-w-3xl flex-col items-center text-center md:mb-20">
+		<div class="mb-3 inline-flex items-center gap-2 rounded-full border border-accent/50 bg-accent px-3.5 py-1.5 text-xs font-bold text-ink shadow-sm">
+			<Icon name="sparkles" class="h-3.5 w-3.5" />
+			<span>{process.label}</span>
+		</div>
+
+		<h2 class="mb-4 text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl md:text-6xl">
+			{process.title}
+			{' '}
+			<span class="bg-gradient-to-r from-brand-dark to-brand bg-clip-text text-transparent">
+				{process.titleAccent}
+			</span>
+			<span class="text-accent">.</span>
+		</h2>
+
+		<p class="max-w-xl text-base font-medium text-body md:text-lg">{process.subtitle}</p>
+	</div>
+
+	<div class="relative mx-auto flex max-w-5xl flex-col gap-4 lg:gap-2">
+		{
+			process.steps.map((step, index) => {
+				const isEven = index % 2 === 0;
+
+				return (
+					<div class="relative">
+						<div class="grid grid-cols-1 items-center lg:grid-cols-12">
+							<div
+								class:list={[
+									'lg:col-span-7',
+									isEven ? 'lg:col-start-1' : 'lg:col-start-6',
+								]}
+							>
+								<div class="group relative rounded-3xl border border-line/80 bg-paper/80 p-6 backdrop-blur-sm transition-all duration-300 hover:border-brand/50 hover:shadow-xl hover:shadow-brand/10 sm:p-8">
+									<div class="flex items-start gap-4 sm:gap-5">
+										<div class="flex shrink-0 flex-col items-center gap-2">
+											<div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-lg font-semibold text-accent shadow-md transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
+												{String(index + 1).padStart(2, '0')}
+											</div>
+										</div>
+
+										<div class="min-w-0 flex-1">
+											<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+												<h3 class="text-xl font-semibold text-ink transition-colors group-hover:text-brand sm:text-2xl">
+													{step.title}
+												</h3>
+												<span class="rounded-full border border-brand-soft bg-brand-soft px-3 py-1 text-xs font-bold text-brand">
+													{step.tag}
+												</span>
+											</div>
+											<p class="text-sm font-medium leading-relaxed text-body sm:text-base">
+												{step.description}
+											</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						{index < process.steps.length - 1 && (
+							<div class="relative my-1 h-16 w-full lg:h-20" aria-hidden="true">
+								<div class="hidden h-full w-full lg:block">
+									{isEven ? (
+										<svg class="h-full w-full overflow-visible text-brand" viewBox="0 0 1000 80" fill="none">
+											<circle cx="200" cy="0" r="4" fill="currentColor" />
+											<path
+												d="M 200 0 V 32 A 16 16 0 0 0 216 48 H 784 A 16 16 0 0 1 800 64 V 72"
+												stroke="currentColor"
+												stroke-width="2.5"
+												stroke-dasharray="6 6"
+												stroke-linecap="round"
+											/>
+											<polygon points="795,70 800,80 805,70" fill="currentColor" />
+										</svg>
+									) : (
+										<svg class="h-full w-full overflow-visible text-brand" viewBox="0 0 1000 80" fill="none">
+											<circle cx="800" cy="0" r="4" fill="currentColor" />
+											<path
+												d="M 800 0 V 32 A 16 16 0 0 1 784 48 H 216 A 16 16 0 0 0 200 64 V 72"
+												stroke="currentColor"
+												stroke-width="2.5"
+												stroke-dasharray="6 6"
+												stroke-linecap="round"
+											/>
+											<polygon points="195,70 200,80 205,70" fill="currentColor" />
+										</svg>
+									)}
+								</div>
+
+								<div class="flex h-full flex-col items-center justify-center lg:hidden">
+									<div class="h-10 w-0 border-r-2 border-dashed border-brand"></div>
+									<div class="h-0 w-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-brand"></div>
+								</div>
+							</div>
+						)}
+					</div>
+				);
+			})
+		}
+	</div>
+
+	<div class="mt-14 flex justify-center">
+		<a
+			href={buildWhatsAppUrl(whatsapp.number, whatsapp.defaultMessage)}
+			data-track="cta_whatsapp_click"
+			data-lokasi="proses"
+			class="group relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:bg-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:w-auto"
+		>
+			<span>Mulai konsultasi sekarang</span>
+			<Icon name="arrow-up-right" class="h-4 w-4 text-accent group-hover:text-ink" />
+		</a>
+	</div>
+</section>

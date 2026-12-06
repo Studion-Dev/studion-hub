@@ -1,0 +1,198 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { formatDate, formatRupiah } from '../../../lib/format';
+import type { InvoiceItem, InvoiceStatus, InvoiceWithProject } from '../../../lib/invoices';
+import {
+	INVOICE_STATUS_LABELS,
+	getInvoiceStatus,
+	invoiceTotal,
+} from '../../../lib/invoices';
+import type { Payment } from '../../../lib/projects';
+import { PAYMENT_TYPE_LABELS } from '../../../lib/projects';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const id = Number(Astro.params.id);
+
+if (!Number.isInteger(id) || id <= 0) {
+	return new Response('Invoice tidak ditemukan.', { status: 404 });
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('invoices')
+	.select(
+		'id, project_id, nomor, tanggal, status, items, catatan, created_at, projects(nama, client_id, clients(nama))',
+	)
+	.eq('id', id)
+	.maybeSingle();
+
+if (error) {
+	return new Response('Gagal memuat invoice.', { status: 500 });
+}
+
+if (!data) {
+	return new Response('Invoice tidak ditemukan.', { status: 404 });
+}
+
+const invoice = data as unknown as InvoiceWithProject;
+const items = invoice.items as InvoiceItem[];
+const total = invoiceTotal(items);
+
+const { data: paymentData } = await supabase
+	.from('payments')
+	.select('id, project_id, jenis, jumlah, tanggal, catatan, created_at')
+	.eq('project_id', invoice.project_id)
+	.order('tanggal', { ascending: true });
+
+const payments = (paymentData ?? []) as unknown as Payment[];
+const paid = payments.reduce((sum, payment) => sum + payment.jumlah, 0);
+const remaining = Math.max(total - paid, 0);
+const overpaid = Math.max(paid - total, 0);
+const status = getInvoiceStatus(total, paid);
+
+const statusClasses: Record<InvoiceStatus, string> = {
+	unpaid: 'bg-surface text-body',
+	partial: 'bg-accent/20 text-ink',
+	paid: 'bg-brand-soft text-brand',
+};
+---
+
+<AdminLayout title={`Invoice ${invoice.nomor}`}>
+	<div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
+		<a href="/admin/invoices" class="text-sm font-medium text-brand transition hover:text-brand-dark">
+			← Kembali ke daftar invoice
+		</a>
+		<div class="flex items-center gap-2">
+			<a
+				href={`/admin/projects/${invoice.project_id}`}
+				class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface"
+			>
+				Lihat project
+			</a>
+			<button
+				type="button"
+				data-print-invoice
+				class="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+			>
+				Cetak / Simpan PDF
+			</button>
+		</div>
+	</div>
+
+	<article class="mt-4 rounded-2xl border border-line bg-paper p-5 shadow-sm print:mt-0 print:rounded-none print:border-0 print:p-0 print:shadow-none sm:p-8">
+		<div class="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
+			<div>
+				<p class="font-display text-2xl font-semibold tracking-tight text-ink">
+					STUDION<span class="text-brand">WEB</span><span class="text-accent">.</span>
+				</p>
+				<p class="mt-1 text-sm text-body">Tailor-made web development</p>
+			</div>
+			<div class="text-right">
+				<p class="text-xs font-semibold uppercase tracking-widest text-body">Invoice</p>
+				<p class="font-display text-xl font-semibold text-ink">{invoice.nomor}</p>
+				<p class="mt-1 text-sm text-body">{formatDate(invoice.tanggal)}</p>
+			</div>
+		</div>
+
+		<div class="mt-6 grid gap-5 sm:grid-cols-2">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-wide text-body">Ditagihkan kepada</p>
+				<p class="mt-1 font-semibold text-ink">
+					{invoice.projects?.clients?.nama ?? 'Klien tidak ditemukan'}
+				</p>
+				<p class="text-sm text-body">{invoice.projects?.nama ?? 'Project tidak ditemukan'}</p>
+			</div>
+			<div class="sm:text-right">
+				<p class="text-xs font-semibold uppercase tracking-wide text-body">Status</p>
+				<span class:list={['mt-1 inline-flex rounded-full px-3 py-1 text-xs font-semibold', statusClasses[status]]}>
+					{INVOICE_STATUS_LABELS[status]}
+				</span>
+			</div>
+		</div>
+
+		<div class="mt-6 overflow-hidden rounded-xl border border-line">
+			<table class="w-full text-left text-sm">
+				<thead class="bg-surface text-xs uppercase tracking-wide text-body">
+					<tr>
+						<th scope="col" class="px-4 py-3 font-medium">Item</th>
+						<th scope="col" class="px-4 py-3 text-right font-medium">Qty</th>
+						<th scope="col" class="px-4 py-3 text-right font-medium">Harga</th>
+						<th scope="col" class="px-4 py-3 text-right font-medium">Subtotal</th>
+					</tr>
+				</thead>
+				<tbody>
+					{items.map((item) => (
+						<tr class="border-t border-line">
+							<td class="px-4 py-3 text-ink">{item.nama}</td>
+							<td class="px-4 py-3 text-right text-body">{item.qty}</td>
+							<td class="whitespace-nowrap px-4 py-3 text-right text-body">{formatRupiah(item.harga)}</td>
+							<td class="whitespace-nowrap px-4 py-3 text-right font-medium text-ink">
+								{formatRupiah(item.qty * item.harga)}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+
+		<div class="mt-6 flex justify-end">
+			<dl class="w-full max-w-sm space-y-2 text-sm">
+				<div class="flex justify-between gap-4">
+					<dt class="text-body">Total</dt>
+					<dd class="font-semibold text-ink">{formatRupiah(total)}</dd>
+				</div>
+				<div class="flex justify-between gap-4">
+					<dt class="text-body">Sudah dibayar</dt>
+					<dd class="font-medium text-ink">{formatRupiah(paid)}</dd>
+				</div>
+				<div class="flex justify-between gap-4 border-t border-line pt-2">
+					<dt class="font-semibold text-ink">Sisa tagihan</dt>
+					<dd class="font-semibold text-ink">{formatRupiah(remaining)}</dd>
+				</div>
+				{overpaid > 0 && (
+					<div class="flex justify-between gap-4">
+						<dt class="text-body">Kelebihan bayar</dt>
+						<dd class="text-body">{formatRupiah(overpaid)}</dd>
+					</div>
+				)}
+			</dl>
+		</div>
+
+		{payments.length > 0 && (
+			<div class="mt-6 border-t border-line pt-4">
+				<p class="text-xs font-semibold uppercase tracking-wide text-body">Pembayaran</p>
+				<ul class="mt-2 space-y-1 text-sm text-body">
+					{payments.map((payment) => (
+						<li class="flex flex-wrap justify-between gap-2">
+							<span>
+								{PAYMENT_TYPE_LABELS[payment.jenis]} · {formatDate(payment.tanggal)}
+							</span>
+							<span class="font-medium text-ink">{formatRupiah(payment.jumlah)}</span>
+						</li>
+					))}
+				</ul>
+			</div>
+		)}
+
+		{invoice.catatan && (
+			<div class="mt-6 border-t border-line pt-4">
+				<p class="text-xs font-semibold uppercase tracking-wide text-body">Catatan</p>
+				<p class="mt-1 whitespace-pre-line text-sm text-body">{invoice.catatan}</p>
+			</div>
+		)}
+
+		<p class="mt-8 border-t border-line pt-4 text-center text-xs text-body">
+			Terima kasih. Invoice ini dibuat otomatis oleh sistem Studion Web.
+		</p>
+	</article>
+</AdminLayout>
+
+<script>
+	document.querySelector('[data-print-invoice]')?.addEventListener('click', () => {
+		window.print();
+	});
+</script>

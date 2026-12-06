@@ -1,0 +1,142 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { todayInJakarta } from '../../../lib/format';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const result = Astro.getActionResult(actions.invoices.create);
+
+if (result && !result.error) {
+	return Astro.redirect(`/admin/invoices/${result.data.id}`);
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data: projectData, error: projectError } = await supabase
+	.from('projects')
+	.select('id, nama, total_harga, clients(nama)')
+	.order('created_at', { ascending: false });
+
+const { data: invoiceData, error: invoiceError } = await supabase
+	.from('invoices')
+	.select('project_id');
+
+const invoicedProjectIds = new Set(
+	((invoiceData ?? []) as { project_id: number }[]).map((invoice) => invoice.project_id),
+);
+
+const projects = (
+	(projectData ?? []) as unknown as {
+		id: number;
+		nama: string;
+		total_harga: number;
+		clients: { nama: string } | null;
+	}[]
+).filter((project) => !invoicedProjectIds.has(project.id));
+
+const loadError =
+	projectError || invoiceError
+		? 'Gagal memuat project. Pastikan migrasi 007_invoices.sql sudah dijalankan.'
+		: '';
+const projectParam = Number(Astro.url.searchParams.get('project_id') ?? '');
+const selectedProjectId = projects.some((project) => project.id === projectParam)
+	? projectParam
+	: undefined;
+
+const actionError = result?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+---
+
+<AdminLayout title="Buat invoice">
+	<a href="/admin/invoices" class="text-sm font-medium text-brand transition hover:text-brand-dark">
+		← Kembali ke daftar invoice
+	</a>
+
+	{loadError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{loadError}
+		</p>
+	)}
+
+	<div class="mt-4 rounded-2xl border border-line bg-paper p-4 sm:p-6">
+		<h2 class="font-sans text-base font-semibold text-ink">Invoice dari project</h2>
+		<p class="mt-1 text-sm text-body">
+			Satu project hanya bisa punya satu invoice. Item invoice otomatis memakai nama project dan total harga saat ini.
+		</p>
+
+		{projects.length === 0 ? (
+			<p class="mt-4 text-sm text-body">
+				{loadError
+					? 'Project belum bisa dimuat.'
+					: 'Semua project sudah punya invoice atau belum ada project.'}
+			</p>
+		) : (
+			<form method="POST" action={actions.invoices.create} class="mt-5 space-y-4">
+				{formError && (
+					<p role="alert" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+						{formError}
+					</p>
+				)}
+
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Project *</span>
+					<select
+						name="project_id"
+						required
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					>
+						<option value="">Pilih project</option>
+						{projects.map((project) => (
+							<option value={project.id} selected={project.id === selectedProjectId}>
+								{project.nama} — {project.clients?.nama ?? 'Tanpa klien'}
+							</option>
+						))}
+					</select>
+					{inputErrors?.project_id && (
+						<span class="mt-1 block text-xs text-ink">{inputErrors.project_id.join(' ')}</span>
+					)}
+				</label>
+
+				<div class="grid gap-4 sm:grid-cols-2">
+					<label class="block">
+						<span class="mb-1 block text-sm font-medium text-ink">Tanggal invoice *</span>
+						<input
+							name="tanggal"
+							type="date"
+							required
+							value={todayInJakarta()}
+							class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+						/>
+						{inputErrors?.tanggal && (
+							<span class="mt-1 block text-xs text-ink">{inputErrors.tanggal.join(' ')}</span>
+						)}
+					</label>
+				</div>
+
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Catatan</span>
+					<textarea
+						name="catatan"
+						rows="3"
+						maxlength="1000"
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					></textarea>
+					{inputErrors?.catatan && (
+						<span class="mt-1 block text-xs text-ink">{inputErrors.catatan.join(' ')}</span>
+					)}
+				</label>
+
+				<button
+					type="submit"
+					class="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+				>
+					Buat invoice
+				</button>
+			</form>
+		)}
+	</div>
+</AdminLayout>

@@ -11,7 +11,7 @@ importers:
       '@astrojs/node':
         specifier: ^11.1.15
         version: 11.1.15(astro@7.4.14(jiti@2.7.0)(yaml@2.9.1))
-      '@fontsource/fredoka':
+      '@fontsource/momo-trust-display':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/poppins':
@@ -292,8 +292,8 @@ packages:
   '@emnapi/wasi-threads@1.2.3':
     resolution: {integrity: sha512-ELEBe8PsLvvJ6QMr0zLt8ffvOHW/dc1m3CEzNMg7aJUv3bMaoDtw2TXyDAwkYBuroxxuHEwhRTLJSe5sya547g==}
 
-  '@fontsource/fredoka@5.3.0':
-    resolution: {integrity: sha512-s2IhjQ50wDnKkkaKmjhtL0rxQg6ITsVusiipM3m7zUwVZZbbCKsscNDkngwp28xVzfIt7neWrkgU1qKqyTycQg==}
+  '@fontsource/momo-trust-display@5.3.0':
+    resolution: {integrity: sha512-4FxFAi9LMSGjLHgRZD4Uqb/WWuTuq9vAAzK+i2Ztiplkn57MYYsIX5GaIhQ2YjqwIxflqD1iOpEAZICbDlKjaw==}
 
   '@fontsource/poppins@5.3.0':
     resolution: {integrity: sha512-cms1nM7U6SN8epIV1WMVOV8VsA645aSm3wHfzIQnkk188U341ThbJGSl2Sv54V29gnDbT2arMPfLzvVIIVCceQ==}
@@ -2140,7 +2140,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@fontsource/fredoka@5.3.0': {}
+  '@fontsource/momo-trust-display@5.3.0': {}
 
   '@fontsource/poppins@5.3.0': {}
 

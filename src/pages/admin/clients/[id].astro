@@ -1,0 +1,290 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import ActivityForm from '../../../components/admin/ActivityForm.astro';
+import ActivityTimeline from '../../../components/admin/ActivityTimeline.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import type { ActivityWithProject } from '../../../lib/activities';
+import type { Client, ClientStatus } from '../../../lib/clients';
+import { CLIENT_STATUS_LABELS } from '../../../lib/clients';
+import { formatDate, formatDateTime, formatRupiah, nowInJakartaInput } from '../../../lib/format';
+import type { Project, ProjectStatus } from '../../../lib/projects';
+import {
+	PAYMENT_STATUS_LABELS,
+	PROJECT_STATUS_LABELS,
+	summarizeProject,
+} from '../../../lib/projects';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const deleteResult = Astro.getActionResult(actions.clients.remove);
+const activityCreateResult = Astro.getActionResult(actions.activities.create);
+const activityRemoveResult = Astro.getActionResult(actions.activities.remove);
+const id = Number(Astro.params.id);
+
+if (deleteResult && !deleteResult.error) {
+	return Astro.redirect('/admin/clients');
+}
+
+if (!Number.isInteger(id) || id <= 0) {
+	return new Response('Klien tidak ditemukan.', { status: 404 });
+}
+
+if (activityCreateResult && !activityCreateResult.error) {
+	return Astro.redirect(`/admin/clients/${id}`);
+}
+
+if (activityRemoveResult && !activityRemoveResult.error) {
+	return Astro.redirect(`/admin/clients/${id}`);
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('clients')
+	.select('id, nama, kontak, sumber, status, catatan, created_at')
+	.eq('id', id)
+	.maybeSingle();
+
+if (error) {
+	return new Response('Gagal memuat klien.', { status: 500 });
+}
+
+if (!data) {
+	return new Response('Klien tidak ditemukan.', { status: 404 });
+}
+
+const client = data as unknown as Client;
+const deleteError = deleteResult?.error?.message ?? '';
+const statusClasses: Record<ClientStatus, string> = {
+	prospek: 'border border-line bg-surface text-body',
+	aktif: 'bg-brand-soft text-brand',
+	selesai: 'bg-ink text-white',
+	nonaktif: 'bg-surface text-body/70',
+};
+
+const { data: projectData, error: projectError } = await supabase
+	.from('projects')
+	.select('id, client_id, nama, total_harga, status, deadline, created_at')
+	.eq('client_id', id)
+	.order('created_at', { ascending: false });
+
+const projects = (projectData ?? []) as unknown as Project[];
+let paymentsByProject = new Map<number, number>();
+let projectLoadError = projectError
+	? 'Gagal memuat project. Pastikan migrasi 005_projects_payments.sql sudah dijalankan.'
+	: '';
+
+if (!projectLoadError && projects.length > 0) {
+	const projectIds = projects.map((project) => project.id);
+	const { data: paymentData, error: paymentError } = await supabase
+		.from('payments')
+		.select('project_id, jumlah')
+		.in('project_id', projectIds);
+
+	if (paymentError) {
+		projectLoadError = 'Gagal memuat pembayaran project.';
+	} else {
+		paymentsByProject = new Map();
+
+		for (const payment of (paymentData ?? []) as { project_id: number; jumlah: number }[]) {
+			paymentsByProject.set(
+				payment.project_id,
+				(paymentsByProject.get(payment.project_id) ?? 0) + payment.jumlah,
+			);
+		}
+	}
+}
+
+const totalProjectValue = projects.reduce((total, project) => total + project.total_harga, 0);
+const totalPaid = projects.reduce(
+	(total, project) => total + (paymentsByProject.get(project.id) ?? 0),
+	0,
+);
+const projectStatusClasses: Record<ProjectStatus, string> = {
+	berjalan: 'bg-brand-soft text-brand',
+	selesai: 'bg-ink text-white',
+	batal: 'bg-surface text-body/70',
+};
+
+const { data: activityData, error: activityError } = await supabase
+	.from('activities')
+	.select('id, client_id, project_id, tipe, isi, waktu, projects(nama)')
+	.eq('client_id', id)
+	.order('waktu', { ascending: false });
+
+const activities = (activityData ?? []) as unknown as ActivityWithProject[];
+const activityLoadError = activityError
+	? 'Gagal memuat aktivitas. Pastikan migrasi 006_activities.sql sudah dijalankan.'
+	: '';
+const activityErrorResult = activityCreateResult?.error;
+const activityInputErrors =
+	activityErrorResult && isInputError(activityErrorResult) ? activityErrorResult.fields : null;
+const activityFormError =
+	activityErrorResult && !isInputError(activityErrorResult) ? activityErrorResult.message : null;
+const activityRemoveError = activityRemoveResult?.error?.message ?? '';
+---
+
+<AdminLayout title={client.nama}>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<a href="/admin/clients" class="text-sm font-medium text-brand transition hover:text-brand-dark">
+			← Kembali ke daftar klien
+		</a>
+		<div class="flex items-center gap-2">
+			<a
+				href={`/admin/clients/${client.id}/edit`}
+				class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface"
+			>
+				Edit
+			</a>
+			<form
+				method="POST"
+				action={actions.clients.remove}
+				data-confirm="Hapus klien ini? Tindakan tidak bisa dibatalkan."
+			>
+				<input type="hidden" name="id" value={client.id} />
+				<button
+					type="submit"
+					class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-body transition hover:bg-surface"
+				>
+					Hapus
+				</button>
+			</form>
+		</div>
+	</div>
+
+	{deleteError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{deleteError}
+		</p>
+	)}
+
+	<div class="mt-4 rounded-2xl border border-line bg-paper p-4 sm:p-6">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<h2 class="font-sans text-xl font-semibold text-ink">{client.nama}</h2>
+				<p class="mt-1 text-xs text-body">Ditambahkan {formatDateTime(client.created_at)}</p>
+			</div>
+			<span class:list={['rounded-full px-3 py-1 text-xs font-semibold', statusClasses[client.status]]}>
+				{CLIENT_STATUS_LABELS[client.status]}
+			</span>
+		</div>
+
+		<dl class="mt-6 grid gap-4 sm:grid-cols-2">
+			<div class="rounded-xl bg-surface p-3">
+				<dt class="text-xs font-semibold uppercase tracking-wide text-body">Kontak</dt>
+				<dd class="mt-1 text-sm text-ink">{client.kontak ?? 'Belum diisi'}</dd>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<dt class="text-xs font-semibold uppercase tracking-wide text-body">Sumber</dt>
+				<dd class="mt-1 text-sm text-ink">{client.sumber ?? 'Belum diisi'}</dd>
+			</div>
+		</dl>
+
+		<div class="mt-4 rounded-xl bg-surface p-3">
+			<h3 class="text-xs font-semibold uppercase tracking-wide text-body">Catatan</h3>
+			<p class="mt-1 whitespace-pre-line text-sm text-ink">{client.catatan ?? 'Belum ada catatan.'}</p>
+		</div>
+	</div>
+
+	<div class="mt-4 rounded-2xl border border-line bg-paper p-4 sm:p-5">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 class="font-sans text-base font-semibold text-ink">Project & pembayaran</h2>
+			<a
+				href={`/admin/projects/new?client_id=${client.id}`}
+				class="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+			>
+				Tambah project
+			</a>
+		</div>
+
+		{projectLoadError && (
+			<p role="alert" class="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+				{projectLoadError}
+			</p>
+		)}
+
+		<div class="mt-4 grid gap-3 sm:grid-cols-4">
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Project</p>
+				<p class="mt-1 font-semibold text-ink">{projects.length}</p>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Total nilai</p>
+				<p class="mt-1 font-semibold text-ink">{formatRupiah(totalProjectValue)}</p>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Terbayar</p>
+				<p class="mt-1 font-semibold text-ink">{formatRupiah(totalPaid)}</p>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Sisa</p>
+				<p class="mt-1 font-semibold text-ink">{formatRupiah(Math.max(totalProjectValue - totalPaid, 0))}</p>
+			</div>
+		</div>
+
+		{projects.length === 0 ? (
+			<p class="mt-4 text-sm text-body">Belum ada project untuk klien ini.</p>
+		) : (
+			<ul class="mt-4 space-y-2">
+				{projects.map((project) => {
+					const paid = paymentsByProject.get(project.id) ?? 0;
+					const remaining = Math.max(project.total_harga - paid, 0);
+					const paymentStatus = summarizeProject(project, [{ jumlah: paid }]).status;
+					return (
+						<li class="rounded-xl border border-line p-3">
+							<div class="flex flex-wrap items-start justify-between gap-2">
+								<a href={`/admin/projects/${project.id}`} class="font-semibold text-ink transition hover:text-brand">
+									{project.nama}
+								</a>
+								<span class:list={['rounded-full px-2.5 py-1 text-[11px] font-semibold', projectStatusClasses[project.status]]}>
+									{PROJECT_STATUS_LABELS[project.status]}
+								</span>
+							</div>
+							<p class="mt-1 text-xs text-body">
+								Total {formatRupiah(project.total_harga)} · Terbayar {formatRupiah(paid)} · Sisa{' '}
+								{formatRupiah(remaining)} · {PAYMENT_STATUS_LABELS[paymentStatus]}
+							</p>
+							<p class="mt-0.5 text-xs text-body">
+								Deadline: {project.deadline ? formatDate(project.deadline) : '—'}
+							</p>
+						</li>
+					);
+				})}
+			</ul>
+		)}
+	</div>
+
+	<div class="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+		<section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="font-sans text-base font-semibold text-ink">Timeline</h2>
+				<span class="text-xs text-body">Terbaru di atas</span>
+			</div>
+
+			{activityLoadError && (
+				<p role="alert" class="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+					{activityLoadError}
+				</p>
+			)}
+			{activityRemoveError && (
+				<p role="alert" class="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+					{activityRemoveError}
+				</p>
+			)}
+
+			<div class="mt-3">
+				<ActivityTimeline activities={activities} showProject />
+			</div>
+		</section>
+
+		<ActivityForm
+			clientId={client.id}
+			projects={projects}
+			defaultWaktu={nowInJakartaInput()}
+			inputErrors={activityInputErrors}
+			formError={activityFormError}
+		/>
+	</div>
+</AdminLayout>

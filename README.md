@@ -14,7 +14,7 @@ Dokumen acuan:
 - Tailwind CSS 4
 - Supabase (Postgres, Auth, RLS) via `@supabase/supabase-js` dan `@supabase/ssr`
 - Zod (`astro/zod`) dan Astro Actions
-- Font self-host: Fredoka dan Poppins (Fontsource)
+- Font self-host: Momo Trust Display (heading) dan Poppins (isi)
 - pnpm
 
 ## Prasyarat
@@ -49,8 +49,8 @@ Jangan memakai `service_role` atau secret key. File `.env` sudah di-ignore Git.
 1. Buat project Supabase.
 2. Authentication → matikan **Allow new users to sign up**.
 3. Authentication → Users → **Add user** untuk satu akun admin.
-4. Buka SQL Editor, jalankan `supabase/migrations/001_init.sql`.
-5. Pastikan RLS aktif di tabel `events` dan `site_content`.
+4. Buka SQL Editor, jalankan migrasi berurutan: `001_init.sql`, `002_events_admin_read.sql`, `003_project_click.sql`, `004_clients.sql`, `005_projects_payments.sql`, `006_activities.sql`, `007_invoices.sql`.
+5. Pastikan RLS aktif di tabel `events`, `site_content`, `clients`, `projects`, `payments`, `activities`, dan `invoices`.
 
 ## Perintah
 
@@ -61,20 +61,41 @@ pnpm build        # build produksi
 pnpm preview      # pratinjau hasil build
 ```
 
+Menjalankan hasil build langsung dengan adapter Node butuh env tersedia di proses. Contoh di lokal:
+
+```bash
+node --env-file=.env dist/server/entry.mjs
+```
+
 ## Rute
 
-- `/` — landing page (masih placeholder sampai Batch 3)
+- `/` — landing page agency (portofolio, layanan, proses, harga, tentang, kontak)
+- `/portofolio/[slug]` — halaman detail proyek
 - `/admin/login` — masuk admin
 - `/admin` — dashboard kosong, wajib login
 - `/admin/tracking` — ringkasan event tracking, wajib login
 - `/admin/tracking/test` — halaman uji pengiriman event, wajib login
+- `/admin/content` — kelola harga, benefit/exclude paket, kuota, deadline promo, dan kartu unggulan, wajib login
+- `/admin/clients` — daftar, cari, dan filter klien, wajib login
+- `/admin/clients/new` — tambah klien, wajib login
+- `/admin/clients/[id]` — detail, edit, dan hapus klien, wajib login
+- `/admin/projects` — daftar project + filter status, wajib login
+- `/admin/projects/new` — tambah project, wajib login
+- `/admin/projects/[id]` — detail project, pembayaran, dan sisa tagihan, wajib login
+- `/admin/invoices` — daftar invoice + filter status, wajib login
+- `/admin/invoices/new` — buat invoice dari project, wajib login
+- `/admin/invoices/[id]` — invoice print-friendly, wajib login
+
+## Konten landing page
+
+Semua teks, harga, dan benefit dibaca dari `site_content`; fallback ada di `src/config/landing.ts`. Bentuk tiap key dijelaskan di `docs/content.md`. Harga, benefit/exclude per paket, kuota, dan deadline promo diubah dari `/admin/content`. Konten lain masih lewat Supabase Table Editor. Default saat ini mengikuti konten portfolio Studion Web; periksa kembali sebelum publikasi.
 
 ## Event tracking
 
 - Endpoint: `POST /api/track` (lihat `docs/tracking.md`).
 - Script klien: `scripts/track.js`, dimuat lewat komponen `TrackingScript.astro`.
 - Dashboard: `/admin/tracking`.
-- Migrasi terkait: `002_events_admin_read.sql`.
+- Migrasi terkait: `002_events_admin_read.sql` dan `003_project_click.sql`.
 
 ## Keamanan
 
@@ -83,6 +104,22 @@ pnpm preview      # pratinjau hasil build
 - RLS aktif di semua tabel. `events` hanya boleh di-insert; `site_content` publik hanya boleh dibaca.
 - Operasi tulis dari form memakai Astro Actions dan validasi Zod.
 - Jangan commit `.env`, kredensial, atau data klien asli.
+
+## Deploy
+
+Project memakai adapter Node standalone.
+
+```bash
+pnpm build
+node --env-file=.env dist/server/entry.mjs
+```
+
+- Sediakan `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di environment runtime.
+- Gunakan reverse proxy HTTPS (mis. Nginx/Caddy) dan jalankan proses Node di belakangnya.
+- Set `HOST` dan `PORT` sesuai server, lalu arahkan domain ke reverse proxy.
+- Perbarui Site URL dan redirect URL di Supabase Auth ke domain produksi.
+- Jika pindah ke Vercel/Netlify/Cloudflare, ganti adapter dan sesuaikan `astro.config.mjs`.
+- Backup database sebelum deploy; lihat `docs/backup.md`.
 
 ## Migrasi database
 

@@ -1,0 +1,86 @@
+---
+import type { Project } from '../../config/landing';
+
+interface Props {
+	project: Project;
+	index: number;
+}
+
+const { project, index } = Astro.props;
+
+const variants = [
+	{
+		panel: 'bg-brand text-white',
+		chip: 'bg-white/15 text-white',
+		block: 'bg-white/20',
+		button: 'bg-white text-ink',
+	},
+	{
+		panel: 'bg-accent text-ink',
+		chip: 'bg-ink/10 text-ink',
+		block: 'bg-ink/10',
+		button: 'bg-ink text-white',
+	},
+	{
+		panel: 'bg-ink text-white',
+		chip: 'bg-white/15 text-white',
+		block: 'bg-white/15',
+		button: 'bg-accent text-ink',
+	},
+	{
+		panel: 'bg-brand-soft text-ink',
+		chip: 'bg-white/70 text-brand',
+		block: 'bg-white/70',
+		button: 'bg-brand text-white',
+	},
+];
+
+const variant = variants[index % variants.length];
+---
+
+<div class="overflow-hidden rounded-2xl border border-line bg-paper">
+	<div class="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
+		<span class="h-2 w-2 rounded-full bg-line"></span>
+		<span class="h-2 w-2 rounded-full bg-line"></span>
+		<span class="h-2 w-2 rounded-full bg-line"></span>
+		<div class="ml-2 flex-1 rounded-full bg-paper px-3 py-1 text-[10px] text-body">
+			{project.id}.studionweb.id
+		</div>
+	</div>
+
+	<div class:list={['p-4 sm:p-5', variant.panel]}>
+		<div class="flex items-center justify-between gap-3">
+			<p class="font-display text-xs font-semibold">STUDIONWEB.</p>
+			<span class:list={['rounded-full px-2 py-0.5 text-[9px] font-semibold', variant.chip]}>
+				{project.category}
+			</span>
+		</div>
+
+		<div class="mt-5 grid grid-cols-[1.25fr_0.75fr] gap-3">
+			<div>
+				<p class="text-[10px] font-medium opacity-70">Contoh tampilan</p>
+				<p class="mt-1 text-lg font-semibold leading-tight sm:text-xl">{project.name}</p>
+				<div class="mt-3 flex gap-1.5">
+					<span class:list={['rounded-full px-2.5 py-1 text-[9px] font-semibold', variant.button]}>
+						Lihat
+					</span>
+					<span class:list={['rounded-full px-2.5 py-1 text-[9px] font-semibold', variant.chip]}>
+						Kontak
+					</span>
+				</div>
+			</div>
+
+			<div class="space-y-1.5 rounded-xl bg-white/10 p-2">
+				<div class:list={['h-1.5 w-3/4 rounded-full', variant.block]}></div>
+				<div class:list={['h-1.5 w-1/2 rounded-full', variant.block]}></div>
+				<div class:list={['mt-3 h-9 rounded-lg', variant.block]}></div>
+			</div>
+		</div>
+
+		<div class="mt-4 grid grid-cols-3 gap-2" aria-hidden="true">
+			<div class:list={['h-10 rounded-lg', variant.block]}></div>
+			<div class:list={['h-10 rounded-lg', variant.block]}></div>
+			<div class:list={['h-10 rounded-lg', variant.block]}></div>
+		</div>
+	</div>
+</div>

@@ -1,0 +1,145 @@
+---
+import { actions } from 'astro:actions';
+import type { Client } from '../../lib/clients';
+import type { Project } from '../../lib/projects';
+import { PROJECT_STATUS_LABELS, PROJECT_STATUSES } from '../../lib/projects';
+
+interface Props {
+	mode: 'create' | 'update';
+	clients: Pick<Client, 'id' | 'nama'>[];
+	project?: Project;
+	selectedClientId?: number;
+	inputErrors?: Record<string, string[]> | null;
+	formError?: string | null;
+	cancelHref?: string;
+}
+
+const {
+	mode,
+	clients,
+	project,
+	selectedClientId,
+	inputErrors,
+	formError,
+	cancelHref = '/admin/projects',
+} = Astro.props;
+
+const formAction = mode === 'create' ? actions.projects.create : actions.projects.update;
+const currentClientId = project?.client_id ?? selectedClientId;
+const fieldError = (name: string) => inputErrors?.[name]?.join(' ');
+---
+
+<form method="POST" action={formAction} class="space-y-5 rounded-2xl border border-line bg-paper p-4 shadow-sm sm:p-6">
+	{mode === 'update' && project && <input type="hidden" name="id" value={project.id} />}
+
+	<div class="border-b border-line pb-4">
+		<h2 class="font-sans text-base font-semibold text-ink">
+			{mode === 'create' ? 'Project baru' : 'Edit project'}
+		</h2>
+		<p class="mt-1 text-sm text-body">
+			Hubungkan project ke klien, lalu isi nilai dan deadline.
+		</p>
+	</div>
+
+	{
+		(formError || inputErrors) && (
+			<div role="alert" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+				<p class="font-semibold">{formError ?? 'Periksa kembali input berikut.'}</p>
+				{inputErrors && (
+					<ul class="mt-1 list-disc space-y-0.5 pl-5 text-body">
+						{[...new Set(Object.values(inputErrors).flat())].map((message) => (
+							<li>{message}</li>
+						))}
+					</ul>
+				)}
+			</div>
+		)
+	}
+
+	<div class="grid gap-4 sm:grid-cols-2">
+		<label class="block sm:col-span-2">
+			<span class="mb-1 block text-sm font-medium text-ink">Klien *</span>
+			<select
+				name="client_id"
+				required
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			>
+				{clients.map((client) => (
+					<option value={client.id} selected={client.id === currentClientId}>
+						{client.nama}
+					</option>
+				))}
+			</select>
+			{fieldError('client_id') && <span class="mt-1 block text-xs text-ink">{fieldError('client_id')}</span>}
+		</label>
+
+		<label class="block sm:col-span-2">
+			<span class="mb-1 block text-sm font-medium text-ink">Nama project *</span>
+			<input
+				name="nama"
+				type="text"
+				required
+				maxlength="150"
+				value={project?.nama ?? ''}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('nama') && <span class="mt-1 block text-xs text-ink">{fieldError('nama')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Total harga (Rp) *</span>
+			<input
+				name="total_harga"
+				type="number"
+				min="0"
+				step="1"
+				required
+				value={project?.total_harga ?? 0}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('total_harga') && <span class="mt-1 block text-xs text-ink">{fieldError('total_harga')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Status *</span>
+			<select
+				name="status"
+				required
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			>
+				{PROJECT_STATUSES.map((status) => (
+					<option value={status} selected={(project?.status ?? 'berjalan') === status}>
+						{PROJECT_STATUS_LABELS[status]}
+					</option>
+				))}
+			</select>
+			{fieldError('status') && <span class="mt-1 block text-xs text-ink">{fieldError('status')}</span>}
+		</label>
+
+		<label class="block sm:col-span-2">
+			<span class="mb-1 block text-sm font-medium text-ink">Deadline</span>
+			<input
+				name="deadline"
+				type="date"
+				value={project?.deadline ?? ''}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('deadline') && <span class="mt-1 block text-xs text-ink">{fieldError('deadline')}</span>}
+		</label>
+	</div>
+
+	<div class="flex flex-wrap items-center gap-3">
+		<button
+			type="submit"
+			class="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+		>
+			{mode === 'create' ? 'Simpan project' : 'Simpan perubahan'}
+		</button>
+		<a
+			href={cancelHref}
+			class="rounded-full border border-line bg-paper px-5 py-3 text-sm font-medium text-ink transition hover:bg-surface"
+		>
+			Batal
+		</a>
+	</div>
+</form>

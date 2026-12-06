@@ -1,0 +1,129 @@
+---
+import type { LandingContent } from '../../config/landing';
+import ProjectPreview from './ProjectPreview.astro';
+import SectionHeading from './SectionHeading.astro';
+
+interface Props {
+	projects: LandingContent['projects'];
+}
+
+const { projects } = Astro.props;
+const visibleCount = 4;
+const hasMore = projects.items.length > visibleCount;
+---
+
+<section id="portofolio" class="scroll-mt-28 py-16 sm:py-20">
+	<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+		<SectionHeading
+			label={projects.label}
+			title={projects.title}
+			subtitle={projects.subtitle}
+		/>
+
+		<div class="mt-10 grid gap-6 md:grid-cols-2" data-project-grid>
+			{
+				projects.items.map((project, index) => (
+					<article
+						class:list={['flex flex-col rounded-3xl border border-line bg-paper p-4 shadow-sm transition hover:shadow-xl hover:shadow-ink/5', index >= visibleCount && 'hidden']}
+						data-project-item
+					>
+						<ProjectPreview project={project} index={index} />
+
+						<div class="flex flex-1 flex-col px-2 pb-2 pt-5">
+							<div class="flex items-center justify-between gap-3">
+								<span class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+									{project.category}
+								</span>
+							</div>
+
+							<h3 class="mt-3 text-xl">
+								<a href={`/portofolio/${project.id}`} class="transition hover:text-brand">
+									{project.name}
+								</a>
+							</h3>
+							<p class="mt-2 text-sm leading-relaxed text-body">{project.description}</p>
+
+							<dl class="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+								<div class="rounded-xl bg-surface p-2.5">
+									<dt class="font-semibold text-ink">Masalah</dt>
+									<dd class="mt-0.5 text-body">{project.problem}</dd>
+								</div>
+								<div class="rounded-xl bg-brand-soft p-2.5">
+									<dt class="font-semibold text-brand">Solusi</dt>
+									<dd class="mt-0.5 text-body">{project.solution}</dd>
+								</div>
+							</dl>
+
+							<a
+								href={`/portofolio/${project.id}`}
+								data-track="project_click"
+								data-proyek={project.id}
+								class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand transition hover:text-brand-dark"
+							>
+								{projects.ctaLabel}
+								<span aria-hidden="true">→</span>
+							</a>
+						</div>
+					</article>
+				))
+			}
+		</div>
+
+		{
+			hasMore && (
+				<div class="mt-10 flex justify-center">
+					<button
+						type="button"
+						data-project-toggle
+						aria-expanded="false"
+						class="rounded-full border border-brand bg-paper px-6 py-3 text-sm font-semibold text-brand transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+					>
+						Lihat semua proyek ({projects.items.length})
+					</button>
+				</div>
+			)
+		}
+	</div>
+</section>
+
+<noscript>
+	<style is:inline>
+		[data-project-item].hidden {
+			display: flex !important;
+		}
+		[data-project-toggle] {
+			display: none !important;
+		}
+	</style>
+</noscript>
+
+<script>
+	const grid = document.querySelector<HTMLElement>('[data-project-grid]');
+	const toggle = document.querySelector<HTMLButtonElement>('[data-project-toggle]');
+
+	if (grid && toggle) {
+		const items = [...grid.querySelectorAll<HTMLElement>('[data-project-item]')];
+		const visibleCount = 4;
+		let expanded = false;
+
+		const update = () => {
+			items.forEach((item, index) => {
+				item.classList.toggle('hidden', !expanded && index >= visibleCount);
+			});
+
+			toggle.textContent = expanded
+				? 'Tampilkan lebih sedikit'
+				: `Lihat semua proyek (${items.length})`;
+			toggle.setAttribute('aria-expanded', String(expanded));
+		};
+
+		toggle.addEventListener('click', () => {
+			expanded = !expanded;
+			update();
+
+			if (!expanded) {
+				document.getElementById('portofolio')?.scrollIntoView({ behavior: 'smooth' });
+			}
+		});
+	}
+</script>

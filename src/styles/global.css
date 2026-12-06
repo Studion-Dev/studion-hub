@@ -1,8 +1,7 @@
 @import "@fontsource/poppins/latin-400.css";
 @import "@fontsource/poppins/latin-500.css";
 @import "@fontsource/poppins/latin-600.css";
-@import "@fontsource/fredoka/latin-500.css";
-@import "@fontsource/fredoka/latin-600.css";
+@import "@fontsource/momo-trust-display/latin-400.css";
 @import "tailwindcss";
 
 @theme {
@@ -18,12 +17,20 @@
   --color-paper: #ffffff;
 
   --font-sans: "Poppins", system-ui, sans-serif;
-  --font-display: "Fredoka", system-ui, sans-serif;
+  --font-display: "Momo Trust Display", system-ui, sans-serif;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-paper font-sans text-body antialiased;
+  }
+
+  body.is-loading {
+    overflow: hidden !important;
   }
 
   h1,
@@ -31,4 +38,64 @@
   h3 {
     @apply font-display font-semibold text-ink;
   }
+
+  :where(a, button, summary, input):focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    #opening {
+      display: none !important;
+    }
+
+    body.is-loading {
+      overflow: auto !important;
+    }
+  }
+}
+
+.grid-backdrop {
+  background-image:
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 96px 96px;
+  -webkit-mask-image: radial-gradient(ellipse 95% 80% at 50% 32%, #000 28%, transparent 78%);
+  mask-image: radial-gradient(ellipse 95% 80% at 50% 32%, #000 28%, transparent 78%);
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .grid-backdrop {
+    background-size: 64px 64px;
+    opacity: 0.5;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .admin-shell {
+    display: block !important;
+  }
+
+  .admin-main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}
+
+@page {
+  margin: 1.2cm;
 }

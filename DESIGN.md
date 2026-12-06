@@ -67,7 +67,7 @@ Aturan pemakaian:
 
 ### Font
 
-- **Fredoka**: judul (h1 sampai h3), angka harga, lencana. Bobot yang dipakai: 500 dan 600.
+- **Momo Trust Display**: judul (h1 sampai h3), angka harga, lencana, logo wordmark, dan teks yang perlu dipertegas. Bobot yang tersedia di paket Fontsource: 400.
 - **Poppins**: paragraf, navigasi, tombol, tabel, form. Bobot yang dipakai: 400, 500, 600.
 - Halaman admin memakai Poppins saja.
 - Cadangan (fallback): `system-ui, sans-serif`.
@@ -96,7 +96,7 @@ Sudut membulat besar (kartu `rounded-2xl`, tombol `rounded-full`), banyak ruang 
 - Mengarang angka, testimoni, nama klien, atau garansi yang tidak ada di `site_content`.
 - Menampilkan fitur yang tidak ada di paket (misalnya payment gateway atau integrasi otomatis).
 - Menaruh teks konten langsung di komponen.
-- Memakai warna di luar token atau font selain Fredoka dan Poppins.
+- Memakai warna di luar token atau font selain Momo Trust Display dan Poppins.
 - Mengerjakan halaman admin dengan gaya dekoratif yang berat.
 
 ## 7. Halaman admin (singkat)

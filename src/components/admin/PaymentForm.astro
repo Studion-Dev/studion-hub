@@ -1,0 +1,95 @@
+---
+import { actions } from 'astro:actions';
+import { PAYMENT_TYPE_LABELS, PAYMENT_TYPES } from '../../lib/projects';
+
+interface Props {
+	projectId: number;
+	inputErrors?: Record<string, string[]> | null;
+	formError?: string | null;
+	defaultDate: string;
+}
+
+const { projectId, inputErrors, formError, defaultDate } = Astro.props;
+const fieldError = (name: string) => inputErrors?.[name]?.join(' ');
+---
+
+<form method="POST" action={actions.payments.create} class="space-y-4 rounded-2xl border border-line bg-paper p-4 shadow-sm sm:p-5">
+	<input type="hidden" name="project_id" value={projectId} />
+
+	<h2 class="font-sans text-base font-semibold text-ink">Tambah pembayaran</h2>
+
+	{
+		(formError || inputErrors) && (
+			<div role="alert" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+				<p class="font-semibold">{formError ?? 'Periksa kembali input berikut.'}</p>
+				{inputErrors && (
+					<ul class="mt-1 list-disc space-y-0.5 pl-5 text-body">
+						{[...new Set(Object.values(inputErrors).flat())].map((message) => (
+							<li>{message}</li>
+						))}
+					</ul>
+				)}
+			</div>
+		)
+	}
+
+	<div class="grid gap-4 sm:grid-cols-2">
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Jenis *</span>
+			<select
+				name="jenis"
+				required
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			>
+				{PAYMENT_TYPES.map((type) => (
+					<option value={type}>{PAYMENT_TYPE_LABELS[type]}</option>
+				))}
+			</select>
+			{fieldError('jenis') && <span class="mt-1 block text-xs text-ink">{fieldError('jenis')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Jumlah (Rp) *</span>
+			<input
+				name="jumlah"
+				type="number"
+				min="1"
+				step="1"
+				required
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('jumlah') && <span class="mt-1 block text-xs text-ink">{fieldError('jumlah')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Tanggal *</span>
+			<input
+				name="tanggal"
+				type="date"
+				required
+				value={defaultDate}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('tanggal') && <span class="mt-1 block text-xs text-ink">{fieldError('tanggal')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Catatan</span>
+			<input
+				name="catatan"
+				type="text"
+				maxlength="1000"
+				placeholder="misal: transfer BCA"
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('catatan') && <span class="mt-1 block text-xs text-ink">{fieldError('catatan')}</span>}
+		</label>
+	</div>
+
+	<button
+		type="submit"
+		class="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+	>
+		Simpan pembayaran
+	</button>
+</form>

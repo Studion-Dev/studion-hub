@@ -1,0 +1,43 @@
+---
+interface Props {
+	label: string;
+	title: string;
+	subtitle?: string;
+	align?: 'center' | 'left';
+	tone?: 'light' | 'dark';
+}
+
+const { label, title, subtitle, align = 'center', tone = 'light' } = Astro.props;
+---
+
+<div
+	class:list={[
+		'flex max-w-2xl flex-col',
+		align === 'center' ? 'mx-auto items-center text-center' : 'items-start text-left',
+	]}
+>
+	<span
+		class:list={[
+			'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold',
+			tone === 'dark'
+				? 'border-white/15 bg-white/5 text-white/80'
+				: 'border-line bg-paper text-brand',
+		]}
+	>
+		<span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+		{label}
+	</span>
+	<h2
+		class:list={[
+			'mt-4 text-3xl leading-tight text-balance sm:text-4xl lg:text-5xl',
+			tone === 'dark' ? 'text-white' : 'text-ink',
+		]}
+	>
+		{title}
+	</h2>
+	{subtitle && (
+		<p class:list={['mt-4 text-base sm:text-lg', tone === 'dark' ? 'text-white/60' : 'text-body']}>
+			{subtitle}
+		</p>
+	)}
+</div>

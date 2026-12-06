@@ -1,0 +1,115 @@
+---
+import type { LandingContent } from '../../config/landing';
+import { buildWhatsAppUrl } from '../../lib/whatsapp';
+import BrowserMockup from './BrowserMockup.astro';
+
+interface Props {
+	hero: LandingContent['hero'];
+	whatsapp: LandingContent['whatsapp'];
+	services: LandingContent['services'];
+}
+
+const { hero, whatsapp, services } = Astro.props;
+const whatsappUrl = buildWhatsAppUrl(whatsapp.number, whatsapp.defaultMessage);
+---
+
+<section id="atas" class="relative px-4 pb-8 pt-4 sm:px-6 md:pb-12">
+	<div class="mx-auto max-w-6xl">
+		<div
+			class="relative overflow-hidden rounded-[2rem] border border-line bg-paper p-5 shadow-xl shadow-ink/5 md:rounded-[3rem] md:p-8 lg:p-10"
+		>
+			<div
+				class="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand-soft blur-3xl"
+				aria-hidden="true"
+			>
+			</div>
+
+			<div class="relative grid items-center gap-8 lg:grid-cols-[1.15fr_0.9fr_0.7fr] lg:gap-7">
+				<div class="text-center lg:text-left">
+					<div class="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-1 text-[11px] font-medium text-body sm:text-xs">
+						<span class="h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
+						{hero.availability}
+					</div>
+
+					<p class="mt-4 text-[11px] font-semibold tracking-wide text-brand sm:text-xs">
+						{hero.eyebrow}
+					</p>
+
+					<h1 class="mt-2 text-4xl leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-[2.9rem]">
+						{hero.title}
+						<span class="block text-brand">{hero.titleHighlight}</span>
+					</h1>
+
+					<p class="mx-auto mt-4 max-w-md text-sm text-body sm:text-base lg:mx-0">
+						{hero.subtitle}
+					</p>
+
+					<div class="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row lg:justify-start">
+						<a
+							href={whatsappUrl}
+							data-track="cta_whatsapp_click"
+							data-lokasi="hero"
+							class="rounded-full bg-accent px-5 py-2.5 text-center text-sm font-semibold text-ink transition hover:bg-accent-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:text-base"
+						>
+							{hero.primaryCta}
+						</a>
+						<a
+							href="#portofolio"
+							class="rounded-full border border-brand bg-paper px-5 py-2.5 text-center text-sm font-semibold text-brand transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:text-base"
+						>
+							{hero.secondaryCta}
+						</a>
+					</div>
+
+					<p class="mt-3 text-xs text-body sm:text-sm">{hero.reassurance}</p>
+
+					<ul class="mt-4 flex flex-wrap justify-center gap-1.5 lg:justify-start">
+						{hero.chips.map((chip) => (
+							<li class="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-body">
+								{chip}
+							</li>
+						))}
+					</ul>
+				</div>
+
+				<div class="relative mx-auto w-full max-w-[300px]">
+					<div
+						class="absolute -left-4 top-8 z-10 hidden rounded-2xl border border-line bg-paper px-3 py-2 shadow-lg lg:block"
+					>
+						<p class="text-[10px] font-medium text-body">Dibangun dengan</p>
+						<p class="text-sm font-semibold text-ink">Astro</p>
+					</div>
+
+					<div aria-hidden="true">
+						<BrowserMockup />
+					</div>
+
+					<div
+						class="absolute -right-3 bottom-8 z-10 hidden rounded-2xl border border-line bg-paper px-3 py-2 shadow-lg lg:block"
+					>
+						<p class="text-[10px] font-medium text-body">Siap dipakai</p>
+						<p class="text-sm font-semibold text-ink">Mobile-first</p>
+					</div>
+				</div>
+
+				<div class="hidden flex-col gap-1.5 lg:flex">
+					<p class="mb-1 text-[11px] font-semibold text-body">Layanan inti</p>
+					{services.items.map((service, index) => (
+						<a
+							href="#layanan"
+							class="group flex items-center gap-2.5 rounded-2xl border border-transparent p-2 transition hover:border-line hover:bg-surface"
+						>
+							<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-[11px] font-semibold text-brand">
+								{String(index + 1).padStart(2, '0')}
+							</span>
+							<span class="min-w-0">
+								<span class="block text-[13px] font-semibold text-ink">{service.title}</span>
+								<span class="block text-[11px] text-body">{service.tag}</span>
+							</span>
+						</a>
+					))}
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

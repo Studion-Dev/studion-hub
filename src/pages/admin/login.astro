@@ -23,60 +23,109 @@ if (Astro.locals.user || (result && !result.error)) {
 		<meta name="robots" content="noindex, nofollow" />
 	</Fragment>
 
-	<main class="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
-		<div class="w-full max-w-sm">
-			<div class="mb-6 text-center">
-				<a href="/" class="font-sans text-2xl font-semibold text-ink">StudionWeb</a>
-				<p class="mt-2 text-sm text-body">Masuk ke dashboard admin.</p>
+	<main class="grid min-h-screen bg-surface lg:grid-cols-2">
+		<section class="relative hidden overflow-hidden bg-ink p-10 text-white lg:flex lg:flex-col lg:justify-between">
+			<div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/30 blur-3xl" aria-hidden="true"></div>
+			<div class="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-accent/10 blur-3xl" aria-hidden="true"></div>
+
+			<a href="/" class="relative font-sans text-2xl font-semibold tracking-tight text-white">
+				STUDION<span class="text-brand">WEB</span><span class="text-accent">.</span>
+			</a>
+
+			<div class="relative max-w-md">
+				<p class="text-xs font-semibold uppercase tracking-widest text-white/40">Admin panel</p>
+				<h1 class="mt-3 font-sans text-4xl leading-tight font-semibold text-white">
+					Semua urusan bisnis, rapi di satu tempat.
+				</h1>
+				<p class="mt-4 text-sm leading-relaxed text-white/60">
+					Kelola tracking landing page, klien, project, pembayaran, timeline, dan invoice tanpa berpindah aplikasi.
+				</p>
+
+				<ul class="mt-8 space-y-3 text-sm text-white/70">
+					<li class="flex items-center gap-3">
+						<span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+						Pantau performa landing page
+					</li>
+					<li class="flex items-center gap-3">
+						<span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+						Catat klien, project, dan pembayaran
+					</li>
+					<li class="flex items-center gap-3">
+						<span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+						Buat invoice siap cetak
+					</li>
+				</ul>
 			</div>
 
-			<div class="rounded-2xl border border-line bg-paper p-6 shadow-sm">
-				{
-					formError && (
-						<p
-							role="alert"
-							class="mb-4 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium text-ink"
+			<p class="relative text-xs text-white/30">© {new Date().getFullYear()} Studion Web</p>
+		</section>
+
+		<section class="flex items-center justify-center px-4 py-10 sm:px-6">
+			<div class="w-full max-w-sm">
+				<div class="mb-6 text-center lg:hidden">
+					<a href="/" class="font-sans text-2xl font-semibold text-ink">
+						STUDION<span class="text-brand">WEB</span><span class="text-accent">.</span>
+					</a>
+				</div>
+
+				<div class="rounded-3xl border border-line bg-paper p-6 shadow-xl shadow-ink/5 sm:p-8">
+					<div class="mb-6">
+						<p class="text-xs font-semibold uppercase tracking-widest text-brand">Selamat datang</p>
+						<h2 class="mt-2 font-sans text-2xl font-semibold text-ink">Masuk ke dashboard</h2>
+						<p class="mt-1 text-sm text-body">Gunakan akun admin yang sudah terdaftar.</p>
+					</div>
+
+					{
+						formError && (
+							<p
+								role="alert"
+								class="mb-4 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium text-ink"
+							>
+								{formError}
+							</p>
+						)
+					}
+
+					<form method="POST" action={actions.auth.login} class="space-y-4">
+						<div>
+							<label for="email" class="mb-1 block text-sm font-medium text-ink">Email</label>
+							<input
+								id="email"
+								name="email"
+								type="email"
+								autocomplete="email"
+								required
+								class="w-full rounded-xl border border-line bg-paper px-3 py-3 text-base text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft"
+							/>
+							{inputErrors?.email && <p class="mt-1 text-sm text-body">{inputErrors.email.join(' ')}</p>}
+						</div>
+
+						<div>
+							<label for="password" class="mb-1 block text-sm font-medium text-ink">Password</label>
+							<input
+								id="password"
+								name="password"
+								type="password"
+								autocomplete="current-password"
+								required
+								class="w-full rounded-xl border border-line bg-paper px-3 py-3 text-base text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft"
+							/>
+							{inputErrors?.password && <p class="mt-1 text-sm text-body">{inputErrors.password.join(' ')}</p>}
+						</div>
+
+						<button
+							type="submit"
+							class="w-full rounded-full bg-brand px-4 py-3 text-base font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
 						>
-							{formError}
-						</p>
-					)
-				}
+							Masuk
+						</button>
+					</form>
+				</div>
 
-				<form method="POST" action={actions.auth.login} class="space-y-4">
-					<div>
-						<label for="email" class="mb-1 block text-sm font-medium text-ink">Email</label>
-						<input
-							id="email"
-							name="email"
-							type="email"
-							autocomplete="email"
-							required
-							class="w-full rounded-xl border border-line bg-paper px-3 py-3 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
-						/>
-						{inputErrors?.email && <p class="mt-1 text-sm text-body">{inputErrors.email.join(' ')}</p>}
-					</div>
-
-					<div>
-						<label for="password" class="mb-1 block text-sm font-medium text-ink">Password</label>
-						<input
-							id="password"
-							name="password"
-							type="password"
-							autocomplete="current-password"
-							required
-							class="w-full rounded-xl border border-line bg-paper px-3 py-3 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
-						/>
-						{inputErrors?.password && <p class="mt-1 text-sm text-body">{inputErrors.password.join(' ')}</p>}
-					</div>
-
-					<button
-						type="submit"
-						class="w-full rounded-full bg-brand px-4 py-3 text-base font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-					>
-						Masuk
-					</button>
-				</form>
+				<p class="mt-5 text-center text-xs text-body">
+					<a href="/" class="font-medium text-brand transition hover:text-brand-dark">← Kembali ke situs</a>
+				</p>
 			</div>
-		</div>
+		</section>
 	</main>
 </BaseLayout>

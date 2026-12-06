@@ -1,0 +1,150 @@
+---
+import Footer from '../../components/landing/Footer.astro';
+import Icon from '../../components/landing/Icon.astro';
+import Navbar from '../../components/landing/Navbar.astro';
+import ProjectPreview from '../../components/landing/ProjectPreview.astro';
+import PromoTicker from '../../components/landing/PromoTicker.astro';
+import StickyWhatsApp from '../../components/landing/StickyWhatsApp.astro';
+import TrackingScript from '../../components/TrackingScript.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getLandingContent } from '../../lib/content';
+import { buildWhatsAppUrl } from '../../lib/whatsapp';
+
+const content = await getLandingContent(Astro.cookies, Astro.request);
+const slug = Astro.params.slug ?? '';
+const projectIndex = content.projects.items.findIndex((item) => item.id === slug);
+
+if (projectIndex === -1) {
+	return new Response('Proyek tidak ditemukan.', {
+		status: 404,
+		headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+	});
+}
+
+const project = content.projects.items[projectIndex];
+const demoUrl = `https://demo.studionweb.id/${project.id}`;
+const whatsappUrl = buildWhatsAppUrl(content.whatsapp.number, project.message);
+const otherProjects = content.projects.items
+	.filter((item) => item.id !== project.id)
+	.slice(0, 3);
+---
+
+<BaseLayout
+	title={`${project.name} | Studion Web`}
+	description={project.description}
+>
+	<Fragment slot="head">
+		<meta property="og:type" content="article" />
+		<meta property="og:title" content={`${project.name} | Studion Web`} />
+		<meta property="og:description" content={project.description} />
+		<meta name="twitter:card" content="summary" />
+	</Fragment>
+
+	<div class="relative isolate bg-surface">
+		<div class="grid-backdrop pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
+
+		<div class="relative z-10 pt-9">
+			<PromoTicker packages={content.packages} />
+			<Navbar nav={content.nav} whatsapp={content.whatsapp} />
+
+			<main id="konten" class="pb-20 md:pb-0">
+				<section id="atas" class="px-4 pb-10 pt-6 sm:px-6 md:pb-14">
+					<div class="mx-auto max-w-5xl">
+						<nav class="text-xs font-medium text-body" aria-label="Breadcrumb">
+							<a href="/" class="transition hover:text-brand">Beranda</a>
+							<span class="mx-1.5" aria-hidden="true">/</span>
+							<a href="/#portofolio" class="transition hover:text-brand">Portofolio</a>
+							<span class="mx-1.5" aria-hidden="true">/</span>
+							<span class="text-ink">{project.name}</span>
+						</nav>
+
+						<div class="mt-6 overflow-hidden rounded-[2rem] border border-line bg-paper p-5 shadow-xl shadow-ink/5 sm:p-8 md:p-10">
+							<div class="grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+								<div>
+									<span class="inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+										{project.category}
+									</span>
+									<h1 class="mt-4 text-3xl leading-tight text-balance sm:text-4xl lg:text-5xl">
+										{project.name}
+									</h1>
+									<p class="mt-4 text-base text-body">{project.description}</p>
+
+									<div class="mt-6 flex flex-col gap-3 sm:flex-row">
+										<a
+											href={demoUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											data-track="demo_click"
+											data-proyek={project.id}
+											class="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+										>
+											Lihat demo
+											<Icon name="arrow-up-right" class="h-4 w-4" />
+										</a>
+										<a
+											href={whatsappUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											data-track="cta_whatsapp_click"
+											data-lokasi="proyek-detail"
+											class="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink transition hover:bg-accent-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+										>
+											Buat website serupa
+										</a>
+									</div>
+
+									<p class="mt-3 text-xs text-body">
+										Link demo masih dummy dan akan diarahkan ke demo asli setelah tersedia.
+									</p>
+								</div>
+
+								<div aria-hidden="true">
+									<ProjectPreview project={project} index={projectIndex} />
+								</div>
+							</div>
+
+							<dl class="mt-8 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
+								<div class="rounded-2xl bg-surface p-4">
+									<dt class="text-sm font-semibold text-ink">Masalah</dt>
+									<dd class="mt-1 text-sm text-body">{project.problem}</dd>
+								</div>
+								<div class="rounded-2xl bg-brand-soft p-4">
+									<dt class="text-sm font-semibold text-brand">Solusi</dt>
+									<dd class="mt-1 text-sm text-body">{project.solution}</dd>
+								</div>
+							</dl>
+						</div>
+					</div>
+				</section>
+
+				<section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 md:py-14">
+					<div class="flex items-end justify-between gap-4">
+						<h2 class="text-2xl sm:text-3xl">Proyek lain</h2>
+						<a href="/#portofolio" class="text-sm font-semibold text-brand transition hover:text-brand-dark">
+							Semua proyek
+						</a>
+					</div>
+
+					<div class="mt-6 grid gap-4 sm:grid-cols-3">
+						{
+							otherProjects.map((item) => (
+								<a
+									href={`/portofolio/${item.id}`}
+									class="rounded-2xl border border-line bg-paper p-4 transition hover:border-brand/50 hover:shadow-lg"
+								>
+									<span class="text-xs font-semibold text-brand">{item.category}</span>
+									<h3 class="mt-1 text-base">{item.name}</h3>
+								</a>
+							))
+						}
+					</div>
+				</section>
+			</main>
+
+			<Footer footer={content.footer} nav={content.nav} />
+			<StickyWhatsApp whatsapp={content.whatsapp} />
+		</div>
+	</div>
+
+	<TrackingScript />
+</BaseLayout>

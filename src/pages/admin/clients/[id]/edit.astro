@@ -1,0 +1,58 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import ClientForm from '../../../../components/admin/ClientForm.astro';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import type { Client } from '../../../../lib/clients';
+import { createSupabaseServerClient } from '../../../../lib/supabase';
+
+const id = Number(Astro.params.id);
+const updateResult = Astro.getActionResult(actions.clients.update);
+
+if (updateResult && !updateResult.error) {
+	return Astro.redirect(`/admin/clients/${id}`);
+}
+
+if (!Number.isInteger(id) || id <= 0) {
+	return new Response('Klien tidak ditemukan.', { status: 404 });
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('clients')
+	.select('id, nama, kontak, sumber, status, catatan, created_at')
+	.eq('id', id)
+	.maybeSingle();
+
+if (error) {
+	return new Response('Gagal memuat klien.', { status: 500 });
+}
+
+if (!data) {
+	return new Response('Klien tidak ditemukan.', { status: 404 });
+}
+
+const client = data as unknown as Client;
+const actionError = updateResult?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+---
+
+<AdminLayout title={`Edit ${client.nama}`}>
+	<a href={`/admin/clients/${client.id}`} class="text-sm font-medium text-brand transition hover:text-brand-dark">
+		← Kembali ke detail klien
+	</a>
+
+	<div class="mt-4">
+		<ClientForm
+			mode="update"
+			client={client}
+			inputErrors={inputErrors}
+			formError={formError}
+			cancelHref={`/admin/clients/${client.id}`}
+		/>
+	</div>
+</AdminLayout>

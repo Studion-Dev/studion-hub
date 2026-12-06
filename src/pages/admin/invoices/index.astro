@@ -1,0 +1,213 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { formatDate, formatRupiah } from '../../../lib/format';
+import type { InvoiceStatus, InvoiceWithProject } from '../../../lib/invoices';
+import {
+	INVOICE_STATUSES,
+	INVOICE_STATUS_LABELS,
+	getInvoiceStatus,
+	invoiceTotal,
+} from '../../../lib/invoices';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const statusParam = Astro.url.searchParams.get('status') ?? '';
+const statusFilter = INVOICE_STATUSES.includes(statusParam as InvoiceStatus)
+	? (statusParam as InvoiceStatus)
+	: '';
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('invoices')
+	.select(
+		'id, project_id, nomor, tanggal, status, items, catatan, created_at, projects(nama, client_id, clients(nama))',
+	)
+	.order('tanggal', { ascending: false })
+	.order('created_at', { ascending: false })
+	.limit(500);
+
+const invoices = (data ?? []) as unknown as InvoiceWithProject[];
+const baseLoadError = error
+	? 'Gagal memuat invoice. Pastikan migrasi 007_invoices.sql sudah dijalankan.'
+	: '';
+
+const projectIds = [...new Set(invoices.map((invoice) => invoice.project_id))];
+const paidByProject = new Map<number, number>();
+let paymentLoadError = '';
+
+if (projectIds.length > 0) {
+	const { data: paymentData, error: paymentError } = await supabase
+		.from('payments')
+		.select('project_id, jumlah')
+		.in('project_id', projectIds);
+
+	if (paymentError) {
+		paymentLoadError = 'Gagal memuat status pembayaran invoice.';
+	} else {
+		for (const payment of (paymentData ?? []) as { project_id: number; jumlah: number }[]) {
+			paidByProject.set(
+				payment.project_id,
+				(paidByProject.get(payment.project_id) ?? 0) + payment.jumlah,
+			);
+		}
+	}
+}
+
+const invoicesWithStatus: InvoiceWithProject[] = invoices.map((invoice) => ({
+	...invoice,
+	status: paymentLoadError
+		? invoice.status
+		: getInvoiceStatus(invoiceTotal(invoice.items), paidByProject.get(invoice.project_id) ?? 0),
+}));
+
+const loadError = baseLoadError || paymentLoadError;
+const filtered = invoicesWithStatus.filter(
+	(invoice) => !statusFilter || invoice.status === statusFilter,
+);
+const unpaidCount = invoicesWithStatus.filter((invoice) => invoice.status !== 'paid').length;
+const paidCount = invoicesWithStatus.filter((invoice) => invoice.status === 'paid').length;
+const totalAll = filtered.reduce((total, invoice) => total + invoiceTotal(invoice.items), 0);
+const statusClasses: Record<InvoiceStatus, string> = {
+	unpaid: 'bg-surface text-body',
+	partial: 'bg-accent/20 text-ink',
+	paid: 'bg-brand-soft text-brand',
+};
+---
+
+<AdminLayout title="Invoice">
+	<section class="relative overflow-hidden rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+		<div class="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-soft blur-3xl" aria-hidden="true"></div>
+		<div class="relative flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-widest text-brand">Invoice</p>
+				<h2 class="mt-1 font-sans text-2xl font-semibold text-ink">Tagihan & pembayaran</h2>
+				<p class="mt-1 max-w-lg text-sm text-body">
+					Buat invoice dari project, pantau status, dan cetak PDF. {loadError ? 'Data belum bisa dimuat.' : `${filtered.length} invoice ditampilkan.`}
+				</p>
+			</div>
+			<a
+				href="/admin/invoices/new"
+				class="rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+			>
+				Buat invoice
+			</a>
+		</div>
+
+		<div class="relative mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Invoice</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{invoices.length}</p>
+			</div>
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Total nilai</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{formatRupiah(totalAll)}</p>
+			</div>
+			<div class="rounded-2xl bg-accent/20 p-3">
+				<p class="text-xs text-ink">Belum lunas</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{unpaidCount}</p>
+			</div>
+			<div class="rounded-2xl bg-brand-soft p-3">
+				<p class="text-xs text-brand">Lunas</p>
+				<p class="mt-1 text-xl font-semibold text-brand">{paidCount}</p>
+			</div>
+		</div>
+	</section>
+
+	{loadError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{loadError}
+		</p>
+	)}
+
+	<form method="GET" action="/admin/invoices" class="mt-4 flex flex-col gap-2 rounded-2xl border border-line bg-paper p-3 shadow-sm sm:flex-row sm:items-center">
+		<select
+			name="status"
+			class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+		>
+			<option value="" selected={!statusFilter}>Semua status</option>
+			{INVOICE_STATUSES.map((status) => (
+				<option value={status} selected={statusFilter === status}>
+					{INVOICE_STATUS_LABELS[status]}
+				</option>
+			))}
+		</select>
+		<button type="submit" class="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90">
+			Filter
+		</button>
+		{statusFilter && (
+			<a href="/admin/invoices" class="rounded-xl px-3 py-2.5 text-center text-sm font-medium text-body transition hover:bg-surface">
+				Reset
+			</a>
+		)}
+	</form>
+
+	{filtered.length === 0 ? (
+		<div class="mt-4 rounded-2xl border border-line bg-paper p-6">
+			<p class="text-sm text-body">
+				{invoices.length === 0
+					? 'Belum ada invoice. Buat invoice dari project yang sudah ada.'
+					: 'Tidak ada invoice dengan status tersebut.'}
+			</p>
+		</div>
+	) : (
+		<>
+			<div class="mt-4 hidden overflow-hidden rounded-2xl border border-line bg-paper shadow-sm md:block">
+				<table class="w-full text-left text-sm">
+					<thead class="bg-surface text-xs uppercase tracking-wide text-body">
+						<tr>
+							<th scope="col" class="px-4 py-3 font-medium">Nomor</th>
+							<th scope="col" class="px-4 py-3 font-medium">Tanggal</th>
+							<th scope="col" class="px-4 py-3 font-medium">Project</th>
+							<th scope="col" class="px-4 py-3 font-medium">Klien</th>
+							<th scope="col" class="px-4 py-3 font-medium">Total</th>
+							<th scope="col" class="px-4 py-3 font-medium">Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						{filtered.map((invoice) => (
+							<tr class="border-t border-line last:border-0">
+								<td class="px-4 py-3">
+									<a href={`/admin/invoices/${invoice.id}`} class="font-semibold text-ink transition hover:text-brand">
+										{invoice.nomor}
+									</a>
+								</td>
+								<td class="whitespace-nowrap px-4 py-3 text-body">{formatDate(invoice.tanggal)}</td>
+								<td class="px-4 py-3 text-body">{invoice.projects?.nama ?? '—'}</td>
+								<td class="px-4 py-3 text-body">{invoice.projects?.clients?.nama ?? '—'}</td>
+								<td class="whitespace-nowrap px-4 py-3 text-body">{formatRupiah(invoiceTotal(invoice.items))}</td>
+								<td class="px-4 py-3">
+									<span class:list={['inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', statusClasses[invoice.status]]}>
+										{INVOICE_STATUS_LABELS[invoice.status]}
+									</span>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+
+			<ul class="mt-4 space-y-3 md:hidden">
+				{filtered.map((invoice) => (
+					<li class="rounded-2xl border border-line bg-paper p-4 shadow-sm">
+						<div class="flex items-start justify-between gap-3">
+							<a href={`/admin/invoices/${invoice.id}`} class="font-semibold text-ink">
+								{invoice.nomor}
+							</a>
+							<span class:list={['shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold', statusClasses[invoice.status]]}>
+								{INVOICE_STATUS_LABELS[invoice.status]}
+							</span>
+						</div>
+						<p class="mt-1 text-sm text-body">{invoice.projects?.nama ?? '—'}</p>
+						<p class="mt-0.5 text-xs text-body">
+							{invoice.projects?.clients?.nama ?? 'Tanpa klien'} · {formatDate(invoice.tanggal)}
+						</p>
+						<p class="mt-2 text-sm font-medium text-ink">{formatRupiah(invoiceTotal(invoice.items))}</p>
+					</li>
+				))}
+			</ul>
+		</>
+	)}
+</AdminLayout>

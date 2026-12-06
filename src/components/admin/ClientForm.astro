@@ -1,0 +1,129 @@
+---
+import { actions } from 'astro:actions';
+import type { Client } from '../../lib/clients';
+import { CLIENT_STATUS_LABELS, CLIENT_STATUSES } from '../../lib/clients';
+
+interface Props {
+	mode: 'create' | 'update';
+	client?: Client;
+	inputErrors?: Record<string, string[]> | null;
+	formError?: string | null;
+	cancelHref?: string;
+}
+
+const { mode, client, inputErrors, formError, cancelHref = '/admin/clients' } = Astro.props;
+const formAction = mode === 'create' ? actions.clients.create : actions.clients.update;
+
+const fieldError = (name: string) => inputErrors?.[name]?.join(' ');
+---
+
+<form method="POST" action={formAction} class="space-y-5 rounded-2xl border border-line bg-paper p-4 shadow-sm sm:p-6">
+	{mode === 'update' && client && <input type="hidden" name="id" value={client.id} />}
+
+	<div class="border-b border-line pb-4">
+		<h2 class="font-sans text-base font-semibold text-ink">
+			{mode === 'create' ? 'Klien baru' : 'Edit klien'}
+		</h2>
+		<p class="mt-1 text-sm text-body">
+			Nama wajib diisi. Kontak, sumber, dan catatan boleh dikosongkan.
+		</p>
+	</div>
+
+	{
+		(formError || inputErrors) && (
+			<div role="alert" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+				<p class="font-semibold">{formError ?? 'Periksa kembali input berikut.'}</p>
+				{inputErrors && (
+					<ul class="mt-1 list-disc space-y-0.5 pl-5 text-body">
+						{[...new Set(Object.values(inputErrors).flat())].map((message) => (
+							<li>{message}</li>
+						))}
+					</ul>
+				)}
+			</div>
+		)
+	}
+
+	<div class="grid gap-4 sm:grid-cols-2">
+		<label class="block sm:col-span-2">
+			<span class="mb-1 block text-sm font-medium text-ink">Nama klien *</span>
+			<input
+				name="nama"
+				type="text"
+				required
+				maxlength="120"
+				value={client?.nama ?? ''}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('nama') && <span class="mt-1 block text-xs text-ink">{fieldError('nama')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Kontak</span>
+			<input
+				name="kontak"
+				type="text"
+				maxlength="200"
+				placeholder="WhatsApp atau email"
+				value={client?.kontak ?? ''}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('kontak') && <span class="mt-1 block text-xs text-ink">{fieldError('kontak')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Sumber</span>
+			<input
+				name="sumber"
+				type="text"
+				maxlength="100"
+				placeholder="Instagram, referral, dll."
+				value={client?.sumber ?? ''}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('sumber') && <span class="mt-1 block text-xs text-ink">{fieldError('sumber')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Status *</span>
+			<select
+				name="status"
+				required
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			>
+				{CLIENT_STATUSES.map((status) => (
+					<option value={status} selected={(client?.status ?? 'prospek') === status}>
+						{CLIENT_STATUS_LABELS[status]}
+					</option>
+				))}
+			</select>
+			{fieldError('status') && <span class="mt-1 block text-xs text-ink">{fieldError('status')}</span>}
+		</label>
+
+		<label class="block sm:col-span-2">
+			<span class="mb-1 block text-sm font-medium text-ink">Catatan</span>
+			<textarea
+				name="catatan"
+				rows="5"
+				maxlength="4000"
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			>{client?.catatan ?? ''}</textarea>
+			{fieldError('catatan') && <span class="mt-1 block text-xs text-ink">{fieldError('catatan')}</span>}
+		</label>
+	</div>
+
+	<div class="flex flex-wrap items-center gap-3">
+		<button
+			type="submit"
+			class="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+		>
+			{mode === 'create' ? 'Simpan klien' : 'Simpan perubahan'}
+		</button>
+		<a
+			href={cancelHref}
+			class="rounded-full border border-line bg-paper px-5 py-3 text-sm font-medium text-ink transition hover:bg-surface"
+		>
+			Batal
+		</a>
+	</div>
+</form>

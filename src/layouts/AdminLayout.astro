@@ -8,6 +8,17 @@ interface Props {
 
 const { title } = Astro.props;
 const user = Astro.locals.user;
+const path = Astro.url.pathname;
+const links = [
+	{ href: '/admin', label: 'Ringkasan' },
+	{ href: '/admin/tracking', label: 'Tracking' },
+	{ href: '/admin/content', label: 'Konten' },
+	{ href: '/admin/clients', label: 'Klien' },
+	{ href: '/admin/projects', label: 'Project' },
+	{ href: '/admin/invoices', label: 'Invoice' },
+];
+const isActive = (href: string) =>
+	href === '/admin' ? path === '/admin' || path === '/admin/' : path.startsWith(href);
 ---
 
 <BaseLayout title={`${title} | Admin StudionWeb`}>
@@ -15,29 +26,127 @@ const user = Astro.locals.user;
 		<meta name="robots" content="noindex, nofollow" />
 	</Fragment>
 
-	<div class="min-h-screen bg-surface">
-		<header class="border-b border-line bg-paper">
-			<div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-				<a href="/admin" class="font-sans text-lg font-semibold text-ink">StudionWeb Admin</a>
-				<div class="flex items-center gap-3">
-					{user && <span class="hidden text-sm text-body sm:inline">{user.email}</span>}
-					<form method="POST" action={actions.auth.logout}>
+	<div class="admin-shell min-h-screen bg-surface print:block lg:grid lg:grid-cols-[240px_1fr]">
+		<aside class="relative hidden overflow-hidden bg-ink text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col print:hidden">
+			<div class="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-brand/25 blur-3xl" aria-hidden="true"></div>
+
+			<div class="relative border-b border-white/10 px-5 py-5">
+				<a href="/admin" class="font-sans text-xl font-semibold tracking-tight text-white">
+					STUDION<span class="text-brand">WEB</span><span class="text-accent">.</span>
+				</a>
+				<p class="mt-1 text-[10px] font-semibold uppercase tracking-widest text-white/40">Admin panel</p>
+			</div>
+
+			<nav class="relative flex-1 space-y-1 p-3" aria-label="Navigasi admin">
+				{
+					links.map((link) => (
+						<a
+							href={link.href}
+							aria-current={isActive(link.href) ? 'page' : undefined}
+							class:list={[
+								'flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
+								isActive(link.href)
+									? 'bg-white/10 text-white'
+									: 'text-white/60 hover:bg-white/5 hover:text-white',
+							]}
+						>
+							<span>{link.label}</span>
+							{isActive(link.href) && <span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>}
+						</a>
+					))
+				}
+			</nav>
+
+			<div class="relative border-t border-white/10 p-3">
+				<p class="truncate px-3 text-xs text-white/40">{user?.email}</p>
+				<div class="mt-2 flex gap-2">
+					<a
+						href="/"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="flex-1 rounded-xl border border-white/10 px-3 py-2 text-center text-xs font-medium text-white/70 transition hover:bg-white/5 hover:text-white"
+					>
+						Lihat situs
+					</a>
+					<form method="POST" action={actions.auth.logout} class="flex-1">
 						<button
 							type="submit"
-							class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+							class="w-full rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-white/70 transition hover:bg-white/5 hover:text-white"
 						>
 							Keluar
 						</button>
 					</form>
 				</div>
 			</div>
-		</header>
+		</aside>
 
-		<main class="mx-auto w-full max-w-5xl px-4 py-6">
-			<h1 class="font-sans text-2xl">{title}</h1>
-			<div class="mt-6">
-				<slot />
-			</div>
-		</main>
+		<div class="min-w-0">
+			<header class="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur lg:hidden print:hidden">
+				<div class="flex items-center justify-between gap-3 px-4 py-3">
+					<a href="/admin" class="font-sans text-lg font-semibold tracking-tight text-ink">
+						STUDION<span class="text-brand">WEB</span><span class="text-accent">.</span>
+					</a>
+					<form method="POST" action={actions.auth.logout}>
+						<button
+							type="submit"
+							class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-surface"
+						>
+							Keluar
+						</button>
+					</form>
+				</div>
+				<nav class="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Navigasi admin">
+					{
+						links.map((link) => (
+							<a
+								href={link.href}
+								aria-current={isActive(link.href) ? 'page' : undefined}
+								class:list={[
+									'shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition',
+									isActive(link.href)
+										? 'bg-ink text-white'
+										: 'border border-line bg-paper text-body hover:bg-surface',
+								]}
+							>
+								{link.label}
+							</a>
+						))
+					}
+				</nav>
+			</header>
+
+			<header class="sticky top-0 z-20 hidden border-b border-line bg-paper/85 backdrop-blur lg:block print:hidden">
+				<div class="flex items-center justify-between gap-4 px-8 py-4">
+					<div>
+						<p class="text-[10px] font-semibold uppercase tracking-widest text-body">Admin</p>
+						<h1 class="font-sans text-xl font-semibold text-ink">{title}</h1>
+					</div>
+					{user && <span class="rounded-full bg-surface px-3 py-1 text-xs font-medium text-body">{user.email}</span>}
+				</div>
+			</header>
+
+			<main class="admin-main mx-auto w-full max-w-6xl px-4 py-6 print:max-w-none print:p-0 lg:px-8 lg:py-8">
+				<h1 class="font-sans text-2xl font-semibold text-ink lg:hidden print:hidden">{title}</h1>
+				<div class="mt-4 lg:mt-0 print:mt-0">
+					<slot />
+				</div>
+			</main>
+		</div>
 	</div>
+
+	<script>
+		document.addEventListener('submit', (event) => {
+			const form = event.target;
+
+			if (!(form instanceof HTMLFormElement)) {
+				return;
+			}
+
+			const message = form.dataset.confirm;
+
+			if (message && !window.confirm(message)) {
+				event.preventDefault();
+			}
+		});
+	</script>
 </BaseLayout>

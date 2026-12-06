@@ -1,13 +1,71 @@
 ---
+import About from '../components/landing/About.astro';
+import Contact from '../components/landing/Contact.astro';
+import Faq from '../components/landing/Faq.astro';
+import Footer from '../components/landing/Footer.astro';
+import Hero from '../components/landing/Hero.astro';
+import Navbar from '../components/landing/Navbar.astro';
+import Opening from '../components/landing/Opening.astro';
+import Packages from '../components/landing/Packages.astro';
+import Process from '../components/landing/Process.astro';
+import Projects from '../components/landing/Projects.astro';
+import PromoTicker from '../components/landing/PromoTicker.astro';
+import Services from '../components/landing/Services.astro';
+import SocialProof from '../components/landing/SocialProof.astro';
+import StickyWhatsApp from '../components/landing/StickyWhatsApp.astro';
+import TrackingScript from '../components/TrackingScript.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getLandingContent } from '../lib/content';
+
+const content = await getLandingContent(Astro.cookies, Astro.request);
 ---
 
-<BaseLayout title="StudionWeb">
-	<main
-		class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-4 px-6 text-center"
+<BaseLayout title={content.seo.title} description={content.seo.description} isLoading>
+	<Fragment slot="head">
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={content.seo.title} />
+		<meta property="og:description" content={content.seo.description} />
+		<meta name="twitter:card" content="summary" />
+	</Fragment>
+
+	<a
+		href="#konten"
+		class="sr-only rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
 	>
-		<p class="text-sm font-medium uppercase tracking-wide text-brand">StudionWeb</p>
-		<h1 class="text-3xl">Fondasi siap</h1>
-		<p>Halaman sementara. Landing page dikerjakan pada Batch 3.</p>
-	</main>
+		Lewati ke konten
+	</a>
+
+	<Opening />
+
+	<div class="relative isolate bg-surface">
+		<div class="grid-backdrop pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
+
+		<div class="relative z-10 pt-9">
+			<PromoTicker packages={content.packages} />
+			<Navbar nav={content.nav} whatsapp={content.whatsapp} />
+
+			<main id="konten">
+				<Hero hero={content.hero} whatsapp={content.whatsapp} services={content.services} />
+				<SocialProof
+					stats={content.stats}
+					projects={content.projects.items.length}
+					services={content.services.items.length}
+					packages={content.packages.items.length}
+					items={content.projects.items}
+				/>
+				<Projects projects={content.projects} />
+				<Services services={content.services} whatsapp={content.whatsapp} />
+				<Process process={content.process} whatsapp={content.whatsapp} />
+				<Packages packages={content.packages} whatsapp={content.whatsapp} />
+				<About about={content.about} availability={content.hero.availability} />
+				<Faq faq={content.faq} />
+				<Contact contact={content.contact} whatsapp={content.whatsapp} />
+			</main>
+
+			<Footer footer={content.footer} nav={content.nav} />
+			<StickyWhatsApp whatsapp={content.whatsapp} />
+		</div>
+	</div>
+
+	<TrackingScript />
 </BaseLayout>

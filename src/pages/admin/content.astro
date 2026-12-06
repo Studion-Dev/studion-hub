@@ -1,0 +1,288 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getLandingContent } from '../../lib/content';
+import { formatRupiah } from '../../lib/format';
+import { getDisplayPrice, getSlotState } from '../../lib/packages';
+
+const content = await getLandingContent(Astro.cookies, Astro.request);
+const packages = content.packages;
+const slot = getSlotState(packages.slots);
+const featured = packages.items.find((item) => item.highlighted) ?? packages.items[0];
+const result = Astro.getActionResult(actions.content.updatePackages);
+const actionError = result?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+const saved = Boolean(result && !result.error);
+const fieldMessages = inputErrors
+	? [...new Set(Object.values(inputErrors).flat().filter(Boolean))]
+	: [];
+---
+
+<AdminLayout title="Konten paket">
+	<section class="relative overflow-hidden rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+		<div class="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-soft blur-3xl" aria-hidden="true"></div>
+		<div class="relative flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-widest text-brand">Konten</p>
+				<h2 class="mt-1 font-sans text-2xl font-semibold text-ink">Kelola penawaran</h2>
+				<p class="mt-1 max-w-xl text-sm text-body">
+					Atur harga, benefit, exclude, kuota, deadline, dan kartu unggulan. Perubahan langsung tampil di landing page.
+				</p>
+			</div>
+			<a
+				href="/"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+			>
+				Lihat landing page
+			</a>
+		</div>
+
+		<div class="relative mt-4 flex flex-wrap gap-2 text-xs">
+			<span class:list={['rounded-full px-3 py-1 font-semibold', slot.active ? 'bg-brand-soft text-brand' : 'bg-surface text-body']}>
+				{slot.active ? `Promo aktif · sisa ${slot.remaining}/${slot.total}` : 'Promo tidak aktif'}
+			</span>
+			<span class="rounded-full bg-accent/20 px-3 py-1 font-semibold text-ink">
+				Unggulan: {featured?.name ?? '—'}
+			</span>
+		</div>
+	</section>
+
+	{
+		saved && (
+			<p role="status" class="mt-4 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-sm font-medium text-ink">
+				Perubahan tersimpan. Landing page sudah memakai data baru.
+			</p>
+		)
+	}
+
+	{
+		(formError || fieldMessages.length > 0) && (
+			<div role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+				<p class="font-semibold">{formError ?? 'Periksa kembali input berikut:'}</p>
+				{fieldMessages.length > 0 && (
+					<ul class="mt-1 list-disc space-y-0.5 pl-5 text-body">
+						{fieldMessages.map((message) => (
+							<li>{message}</li>
+						))}
+					</ul>
+				)}
+			</div>
+		)
+	}
+
+	<form method="POST" action={actions.content.updatePackages} class="mt-6 space-y-6">
+		<section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
+			<div class="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<h2 class="font-sans text-base font-semibold text-ink">Kuota promo</h2>
+					<p class="mt-1 text-sm text-body">
+						Atur kuota sesuai jumlah proyek yang sedang dibuka. Promo berhenti otomatis saat kuota penuh atau deadline lewat.
+					</p>
+				</div>
+				<p class="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-brand">
+					{slot.active
+						? `Sisa ${slot.remaining} dari ${slot.total} kuota`
+						: slot.status === 'quota_full'
+							? 'Kuota penuh'
+							: slot.status === 'deadline_passed'
+								? 'Deadline lewat'
+								: 'Promo belum dibuka'}
+				</p>
+			</div>
+
+			<div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Total kuota</span>
+					<input
+						name="slots_total"
+						type="number"
+						min="0"
+						max="999"
+						required
+						value={packages.slots.total}
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					/>
+				</label>
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Kuota terisi</span>
+					<input
+						name="slots_taken"
+						type="number"
+						min="0"
+						max="999"
+						required
+						value={packages.slots.taken}
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					/>
+				</label>
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Label urgensi</span>
+					<input
+						name="slots_label"
+						type="text"
+						required
+						maxlength="80"
+						value={packages.slots.label}
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					/>
+				</label>
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Berakhir (opsional)</span>
+					<input
+						name="slots_ends_at"
+						type="date"
+						value={packages.slots.endsAt}
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					/>
+					<span class="mt-1 block text-xs text-body">Berakhir 23:59 WIB.</span>
+				</label>
+			</div>
+
+			{slot.total > 0 && (
+				<div class="mt-4">
+					<div class="flex items-center justify-between text-xs text-body">
+						<span>{slot.taken} terisi</span>
+						<span>Sisa {slot.remaining} dari {slot.total}</span>
+					</div>
+					<div class="mt-1.5 h-2 overflow-hidden rounded-full bg-surface">
+						<div class="h-full rounded-full bg-brand" style={`width: ${Math.round(slot.progress * 100)}%`}></div>
+					</div>
+				</div>
+			)}
+		</section>
+
+		<section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
+			<h2 class="font-sans text-base font-semibold text-ink">Kartu unggulan</h2>
+			<p class="mt-1 text-sm text-body">
+				Kartu yang dipilih mendapat glow kuning dan label badge. Hanya satu kartu yang bisa unggulan.
+			</p>
+
+			<div class="mt-4 grid gap-4 sm:grid-cols-2">
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Kartu yang di-highlight</span>
+					<select
+						name="highlighted_package"
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					>
+						{packages.items.map((item) => (
+							<option value={item.id} selected={item.id === featured?.id}>
+								{item.name}
+							</option>
+						))}
+					</select>
+				</label>
+
+				<label class="block">
+					<span class="mb-1 block text-sm font-medium text-ink">Label badge</span>
+					<input
+						name="highlighted_badge"
+						type="text"
+						maxlength="30"
+						value={featured?.badge ?? ''}
+						placeholder="misal: Best value"
+						class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+					/>
+					<span class="mt-1 block text-xs text-body">Boleh dikosongkan.</span>
+				</label>
+			</div>
+		</section>
+
+		{
+			packages.items.map((item) => (
+				<section
+					class:list={[
+						'rounded-2xl border bg-paper p-4 sm:p-5',
+						item.highlighted
+							? 'border-accent shadow-[0_0_40px_-18px_rgba(250,204,21,0.7)] ring-1 ring-accent/60'
+							: 'border-line',
+					]}
+				>
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<div>
+							<h2 class="font-sans text-base font-semibold text-ink">{item.name}</h2>
+							<p class="mt-0.5 text-xs text-body">
+								Harga tampil sekarang:{' '}
+								<span class="font-semibold text-ink">
+									{formatRupiah(getDisplayPrice(item, slot.active))}
+								</span>
+							</p>
+						</div>
+						<div class="flex flex-wrap gap-1.5">
+							{item.highlighted && (
+								<p class="rounded-full bg-accent/20 px-2.5 py-1 text-[11px] font-semibold text-ink">
+									Unggulan
+								</p>
+							)}
+							{!slot.active && item.normalPrice !== item.price && (
+								<p class="rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-body">
+									Promo berakhir
+								</p>
+							)}
+						</div>
+					</div>
+
+					<div class="mt-4 grid gap-4 sm:grid-cols-2">
+						<label class="block">
+							<span class="mb-1 block text-sm font-medium text-ink">Harga promo (Rp)</span>
+							<input
+								name={`${item.id}_price`}
+								type="number"
+								min="0"
+								step="1"
+								required
+								value={item.price}
+								class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+							/>
+						</label>
+						<label class="block">
+							<span class="mb-1 block text-sm font-medium text-ink">Harga normal (Rp)</span>
+							<input
+								name={`${item.id}_normal_price`}
+								type="number"
+								min="0"
+								step="1"
+								required
+								value={item.normalPrice}
+								class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+							/>
+						</label>
+					</div>
+
+					<label class="mt-4 block">
+						<span class="mb-1 block text-sm font-medium text-ink">Benefit per paket</span>
+						<textarea
+							name={`${item.id}_features`}
+							rows="8"
+							required
+							class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+						>{item.features.join('\n')}</textarea>
+						<span class="mt-1 block text-xs text-body">Satu baris satu benefit.</span>
+					</label>
+
+					<label class="mt-4 block">
+						<span class="mb-1 block text-sm font-medium text-ink">Belum termasuk</span>
+						<textarea
+							name={`${item.id}_excluded_features`}
+							rows="5"
+							class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+						>{item.excludedFeatures.join('\n')}</textarea>
+						<span class="mt-1 block text-xs text-body">Satu baris satu item. Boleh dikosongkan.</span>
+					</label>
+				</section>
+			))
+		}
+
+		<div class="flex flex-wrap items-center gap-3">
+			<button
+				type="submit"
+				class="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+			>
+				Simpan perubahan
+			</button>
+			<p class="text-xs text-body">Perubahan langsung berlaku di landing page setelah halaman di-refresh.</p>
+		</div>
+	</form>
+</AdminLayout>

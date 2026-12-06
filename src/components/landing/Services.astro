@@ -1,0 +1,124 @@
+---
+import type { LandingContent } from '../../config/landing';
+import { buildWhatsAppUrl } from '../../lib/whatsapp';
+import Icon from './Icon.astro';
+
+interface Props {
+	services: LandingContent['services'];
+	whatsapp: LandingContent['whatsapp'];
+}
+
+const { services, whatsapp } = Astro.props;
+const icons = ['zap', 'layout', 'search', 'message'] as const;
+const spans = ['md:col-span-8', 'md:col-span-4', 'md:col-span-4', 'md:col-span-8'];
+const highlighted = [true, false, false, true];
+---
+
+<section id="layanan" class="relative mx-auto w-full max-w-6xl scroll-mt-28 px-4 py-16 md:py-24">
+	<div class="mx-auto mb-12 flex max-w-3xl flex-col items-center text-center md:mb-16">
+		<p class="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand">
+			{services.label}
+		</p>
+		<h2 class="mb-4 text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl md:text-6xl">
+			{services.title}
+			<span class="mt-2 inline-block -rotate-1 rounded-2xl border border-accent bg-accent px-4 py-1 text-ink">
+				{services.titleAccent}
+			</span>
+		</h2>
+		<p class="max-w-xl text-base font-medium text-body md:text-lg">{services.subtitle}</p>
+	</div>
+
+	<div class="grid grid-cols-1 gap-6 md:grid-cols-12">
+		{
+			services.items.map((service, index) => (
+				<article
+					class:list={[
+						'group relative flex flex-col justify-between rounded-3xl border border-line/80 bg-paper/70 p-6 backdrop-blur-sm transition-all duration-300 hover:border-brand/50 hover:shadow-2xl hover:shadow-brand/10 md:p-8',
+						spans[index % spans.length],
+					]}
+				>
+					<div>
+						<div class="mb-6 flex items-center justify-between">
+							<div
+								class:list={[
+									'flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors duration-300',
+									highlighted[index]
+										? 'border-brand bg-brand text-white'
+										: 'border-brand-soft bg-brand-soft text-brand group-hover:bg-brand group-hover:text-white',
+								]}
+							>
+								<Icon name={icons[index % icons.length]} class="h-6 w-6" />
+							</div>
+							<span class="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-bold text-body">
+								{service.tag}
+							</span>
+						</div>
+
+						<h3 class="mb-3 text-2xl font-semibold text-ink transition-colors group-hover:text-brand md:text-3xl">
+							{service.title}
+						</h3>
+						<p class="text-sm font-medium leading-relaxed text-body md:text-base">
+							{service.description}
+						</p>
+					</div>
+
+					<div class="mt-6 flex items-center justify-between border-t border-line pt-6">
+						<span class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-body">
+							<Icon name="shield" class="h-4 w-4 text-brand" />
+							Guaranteed quality
+						</span>
+						<div class="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-body transition-all group-hover:bg-accent group-hover:text-ink">
+							<Icon name="arrow-up-right" class="h-4 w-4" />
+						</div>
+					</div>
+				</article>
+			))
+		}
+	</div>
+
+	<div class="relative mt-10 flex flex-col items-center justify-between gap-6 overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-xl md:flex-row md:p-8">
+		<div class="pointer-events-none absolute -inset-y-full w-1/2 animate-shine bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
+
+		<div class="relative z-10 flex items-center gap-4">
+			<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-ink">
+				<Icon name="zap" class="h-6 w-6" />
+			</div>
+			<div>
+				<h4 class="text-lg font-semibold md:text-xl">{services.customTitle}</h4>
+				<p class="text-sm font-medium text-white/70">{services.customText}</p>
+			</div>
+		</div>
+
+		<a
+			href={buildWhatsAppUrl(whatsapp.number, services.customMessage)}
+			data-track="cta_whatsapp_click"
+			data-lokasi="layanan-custom"
+			class="relative z-10 inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-brand px-6 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-accent hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:w-auto"
+		>
+			{services.customCta}
+			<Icon name="arrow-up-right" class="h-4 w-4 text-accent" />
+		</a>
+	</div>
+</section>
+
+<style>
+	@keyframes shine {
+		0% {
+			transform: translateX(-150%) skewX(-12deg);
+		}
+		50%,
+		100% {
+			transform: translateX(350%) skewX(-12deg);
+		}
+	}
+
+	.animate-shine {
+		animation: shine 4s ease-in-out infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.animate-shine {
+			animation: none !important;
+		}
+	}
+</style>

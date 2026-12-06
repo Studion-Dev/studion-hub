@@ -1,0 +1,355 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import ActivityForm from '../../../components/admin/ActivityForm.astro';
+import ActivityTimeline from '../../../components/admin/ActivityTimeline.astro';
+import PaymentForm from '../../../components/admin/PaymentForm.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import type { ActivityWithProject } from '../../../lib/activities';
+import { formatDate, formatDateTime, formatRupiah, nowInJakartaInput, todayInJakarta } from '../../../lib/format';
+import type { Payment, PaymentStatus, Project, ProjectStatus } from '../../../lib/projects';
+import {
+	PAYMENT_STATUS_LABELS,
+	PAYMENT_TYPE_LABELS,
+	PROJECT_STATUS_LABELS,
+	summarizeProject,
+} from '../../../lib/projects';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const id = Number(Astro.params.id);
+const projectRemoveResult = Astro.getActionResult(actions.projects.remove);
+const paymentCreateResult = Astro.getActionResult(actions.payments.create);
+const paymentRemoveResult = Astro.getActionResult(actions.payments.remove);
+const activityCreateResult = Astro.getActionResult(actions.activities.create);
+const activityRemoveResult = Astro.getActionResult(actions.activities.remove);
+
+if (projectRemoveResult && !projectRemoveResult.error) {
+	return Astro.redirect('/admin/projects');
+}
+
+if (paymentCreateResult && !paymentCreateResult.error) {
+	return Astro.redirect(`/admin/projects/${id}`);
+}
+
+if (paymentRemoveResult && !paymentRemoveResult.error) {
+	return Astro.redirect(`/admin/projects/${id}`);
+}
+
+if (activityCreateResult && !activityCreateResult.error) {
+	return Astro.redirect(`/admin/projects/${id}`);
+}
+
+if (activityRemoveResult && !activityRemoveResult.error) {
+	return Astro.redirect(`/admin/projects/${id}`);
+}
+
+if (!Number.isInteger(id) || id <= 0) {
+	return new Response('Project tidak ditemukan.', { status: 404 });
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data: projectData, error: projectError } = await supabase
+	.from('projects')
+	.select('id, client_id, nama, total_harga, status, deadline, created_at, clients(nama)')
+	.eq('id', id)
+	.maybeSingle();
+
+if (projectError) {
+	return new Response('Gagal memuat project.', { status: 500 });
+}
+
+if (!projectData) {
+	return new Response('Project tidak ditemukan.', { status: 404 });
+}
+
+const project = projectData as unknown as Project & { clients: { nama: string } | null };
+
+const { data: paymentData, error: paymentError } = await supabase
+	.from('payments')
+	.select('id, project_id, jenis, jumlah, tanggal, catatan, created_at')
+	.eq('project_id', id)
+	.order('tanggal', { ascending: false })
+	.order('created_at', { ascending: false });
+
+const payments = (paymentData ?? []) as unknown as Payment[];
+const summary = summarizeProject(project, payments);
+
+const projectStatusClasses: Record<ProjectStatus, string> = {
+	berjalan: 'bg-brand-soft text-brand',
+	selesai: 'bg-ink text-white',
+	batal: 'bg-surface text-body/70',
+};
+const paymentStatusClasses: Record<PaymentStatus, string> = {
+	lunas: 'bg-brand-soft text-brand',
+	sebagian: 'bg-accent/20 text-ink',
+	belum: 'bg-surface text-body',
+};
+
+const projectRemoveError = projectRemoveResult?.error?.message ?? '';
+const paymentRemoveError = paymentRemoveResult?.error?.message ?? '';
+const paymentErrorResult = paymentCreateResult?.error;
+const paymentInputErrors =
+	paymentErrorResult && isInputError(paymentErrorResult) ? paymentErrorResult.fields : null;
+const paymentFormError =
+	paymentErrorResult && !isInputError(paymentErrorResult) ? paymentErrorResult.message : null;
+const overpaid = Math.max(summary.paid - project.total_harga, 0);
+
+const { data: activityData, error: activityError } = await supabase
+	.from('activities')
+	.select('id, client_id, project_id, tipe, isi, waktu, projects(nama)')
+	.eq('project_id', project.id)
+	.order('waktu', { ascending: false });
+
+const activities = (activityData ?? []) as unknown as ActivityWithProject[];
+const activityLoadError = activityError
+	? 'Gagal memuat aktivitas. Pastikan migrasi 006_activities.sql sudah dijalankan.'
+	: '';
+const activityRemoveError = activityRemoveResult?.error?.message ?? '';
+const activityErrorResult = activityCreateResult?.error;
+const activityInputErrors =
+	activityErrorResult && isInputError(activityErrorResult) ? activityErrorResult.fields : null;
+const activityFormError =
+	activityErrorResult && !isInputError(activityErrorResult) ? activityErrorResult.message : null;
+
+const { data: invoiceData } = await supabase
+	.from('invoices')
+	.select('id, nomor')
+	.eq('project_id', project.id)
+	.maybeSingle();
+
+const invoice = invoiceData as unknown as { id: number; nomor: string } | null;
+---
+
+<AdminLayout title={project.nama}>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<a href="/admin/projects" class="text-sm font-medium text-brand transition hover:text-brand-dark">
+			← Kembali ke daftar project
+		</a>
+		<div class="flex flex-wrap items-center gap-2">
+			{invoice ? (
+				<a
+					href={`/admin/invoices/${invoice.id}`}
+					class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-brand transition hover:bg-surface"
+				>
+					Lihat invoice
+				</a>
+			) : (
+				<a
+					href={`/admin/invoices/new?project_id=${project.id}`}
+					class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-brand transition hover:bg-surface"
+				>
+					Buat invoice
+				</a>
+			)}
+			<a
+				href={`/admin/projects/${project.id}/edit`}
+				class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface"
+			>
+				Edit
+			</a>
+			{payments.length === 0 && !invoice ? (
+				<form
+					method="POST"
+					action={actions.projects.remove}
+					data-confirm="Hapus project ini? Tindakan tidak bisa dibatalkan."
+				>
+					<input type="hidden" name="id" value={project.id} />
+					<button
+						type="submit"
+						class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-body transition hover:bg-surface"
+					>
+						Hapus
+					</button>
+				</form>
+			) : (
+				<span class="text-xs text-body">
+					{invoice ? 'Invoice sudah dibuat; project tidak bisa dihapus.' : 'Hapus pembayaran dulu untuk menghapus project.'}
+				</span>
+			)}
+		</div>
+	</div>
+
+	{projectRemoveError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{projectRemoveError}
+		</p>
+	)}
+	{paymentRemoveError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{paymentRemoveError}
+		</p>
+	)}
+	{paymentError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			Gagal memuat pembayaran. Pastikan migrasi 005_projects_payments.sql sudah dijalankan.
+		</p>
+	)}
+
+	<div class="mt-4 rounded-2xl border border-line bg-paper p-4 sm:p-6">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<h2 class="font-sans text-xl font-semibold text-ink">{project.nama}</h2>
+				<p class="mt-1 text-sm text-body">
+					Klien:{' '}
+					<a href={`/admin/clients/${project.client_id}`} class="font-medium text-brand hover:text-brand-dark">
+						{project.clients?.nama ?? 'Lihat klien'}
+					</a>
+					{project.deadline && ` · Deadline ${formatDate(project.deadline)}`}
+				</p>
+				<p class="mt-0.5 text-xs text-body">Dibuat {formatDateTime(project.created_at)}</p>
+			</div>
+			<span class:list={['rounded-full px-3 py-1 text-xs font-semibold', projectStatusClasses[project.status]]}>
+				{PROJECT_STATUS_LABELS[project.status]}
+			</span>
+		</div>
+
+		<div class="mt-6 grid gap-3 sm:grid-cols-4">
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Total</p>
+				<p class="mt-1 font-semibold text-ink">{formatRupiah(project.total_harga)}</p>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Terbayar</p>
+				<p class="mt-1 font-semibold text-ink">{formatRupiah(summary.paid)}</p>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Sisa</p>
+				<p class="mt-1 font-semibold text-ink">{formatRupiah(summary.remaining)}</p>
+			</div>
+			<div class="rounded-xl bg-surface p-3">
+				<p class="text-xs font-medium text-body">Pembayaran</p>
+				<p class="mt-1">
+					<span class:list={['inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', paymentStatusClasses[summary.status]]}>
+						{PAYMENT_STATUS_LABELS[summary.status]}
+					</span>
+				</p>
+			</div>
+		</div>
+
+		<div class="mt-4 h-2 overflow-hidden rounded-full bg-surface">
+			<div class="h-full rounded-full bg-brand" style={`width: ${Math.round(summary.progress * 100)}%`}></div>
+		</div>
+		{overpaid > 0 && (
+			<p class="mt-2 text-xs font-medium text-body">Kelebihan bayar {formatRupiah(overpaid)}.</p>
+		)}
+	</div>
+
+	<div class="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+		<section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
+			<div class="flex items-center justify-between gap-3">
+				<h2 class="font-sans text-base font-semibold text-ink">Riwayat pembayaran</h2>
+				<span class="text-xs text-body">{payments.length} pembayaran</span>
+			</div>
+
+			{payments.length === 0 ? (
+				<p class="mt-3 text-sm text-body">Belum ada pembayaran.</p>
+			) : (
+				<>
+					<div class="mt-3 hidden overflow-hidden rounded-xl border border-line md:block">
+						<table class="w-full text-left text-sm">
+							<thead class="bg-surface text-xs uppercase tracking-wide text-body">
+								<tr>
+									<th scope="col" class="px-3 py-2 font-medium">Tanggal</th>
+									<th scope="col" class="px-3 py-2 font-medium">Jenis</th>
+									<th scope="col" class="px-3 py-2 font-medium">Jumlah</th>
+									<th scope="col" class="px-3 py-2 font-medium">Catatan</th>
+									<th scope="col" class="px-3 py-2 text-right font-medium">Aksi</th>
+								</tr>
+							</thead>
+							<tbody>
+								{payments.map((payment) => (
+									<tr class="border-t border-line last:border-0">
+										<td class="whitespace-nowrap px-3 py-2 text-body">{formatDate(payment.tanggal)}</td>
+										<td class="px-3 py-2 text-body">{PAYMENT_TYPE_LABELS[payment.jenis]}</td>
+										<td class="whitespace-nowrap px-3 py-2 font-medium text-ink">{formatRupiah(payment.jumlah)}</td>
+										<td class="px-3 py-2 text-body">{payment.catatan ?? '—'}</td>
+										<td class="px-3 py-2 text-right">
+											<form
+												method="POST"
+												action={actions.payments.remove}
+												data-confirm="Hapus pembayaran ini?"
+											>
+												<input type="hidden" name="id" value={payment.id} />
+												<button type="submit" class="text-xs font-medium text-body transition hover:text-ink">
+													Hapus
+												</button>
+											</form>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+
+					<ul class="mt-3 space-y-2 md:hidden">
+						{payments.map((payment) => (
+							<li class="rounded-xl border border-line p-3">
+								<div class="flex items-start justify-between gap-3">
+									<div>
+										<p class="text-sm font-semibold text-ink">{formatRupiah(payment.jumlah)}</p>
+										<p class="text-xs text-body">
+											{PAYMENT_TYPE_LABELS[payment.jenis]} · {formatDate(payment.tanggal)}
+										</p>
+										{payment.catatan && <p class="mt-1 text-xs text-body">{payment.catatan}</p>}
+									</div>
+									<form
+										method="POST"
+										action={actions.payments.remove}
+										data-confirm="Hapus pembayaran ini?"
+									>
+										<input type="hidden" name="id" value={payment.id} />
+										<button type="submit" class="text-xs font-medium text-body transition hover:text-ink">
+											Hapus
+										</button>
+									</form>
+								</div>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
+		</section>
+
+		<PaymentForm
+			projectId={project.id}
+			inputErrors={paymentInputErrors}
+			formError={paymentFormError}
+			defaultDate={todayInJakarta()}
+		/>
+	</div>
+
+	<div class="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+		<section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="font-sans text-base font-semibold text-ink">Timeline project</h2>
+				<span class="text-xs text-body">Terbaru di atas</span>
+			</div>
+
+			{activityLoadError && (
+				<p role="alert" class="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+					{activityLoadError}
+				</p>
+			)}
+			{activityRemoveError && (
+				<p role="alert" class="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+					{activityRemoveError}
+				</p>
+			)}
+
+			<div class="mt-3">
+				<ActivityTimeline activities={activities} />
+			</div>
+		</section>
+
+		<ActivityForm
+			clientId={project.client_id}
+			projectId={project.id}
+			defaultWaktu={nowInJakartaInput()}
+			inputErrors={activityInputErrors}
+			formError={activityFormError}
+		/>
+	</div>
+</AdminLayout>

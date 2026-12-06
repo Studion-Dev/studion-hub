@@ -1,0 +1,112 @@
+---
+import { actions } from 'astro:actions';
+import type { ActivityType } from '../../lib/activities';
+import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPES } from '../../lib/activities';
+import type { Project } from '../../lib/projects';
+
+interface Props {
+	clientId: number;
+	projectId?: number;
+	projects?: Pick<Project, 'id' | 'nama'>[];
+	defaultWaktu: string;
+	inputErrors?: Record<string, string[]> | null;
+	formError?: string | null;
+}
+
+const {
+	clientId,
+	projectId,
+	projects,
+	defaultWaktu,
+	inputErrors,
+	formError,
+} = Astro.props;
+const fieldError = (name: string) => inputErrors?.[name]?.join(' ');
+const typeOptions = ACTIVITY_TYPES;
+---
+
+<form method="POST" action={actions.activities.create} class="space-y-4 rounded-2xl border border-line bg-paper p-4 shadow-sm sm:p-5">
+	<input type="hidden" name="client_id" value={clientId} />
+	{projectId && <input type="hidden" name="project_id" value={projectId} />}
+
+	<h2 class="font-sans text-base font-semibold text-ink">Tambah aktivitas</h2>
+
+	{
+		(formError || inputErrors) && (
+			<div role="alert" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+				<p class="font-semibold">{formError ?? 'Periksa kembali input berikut.'}</p>
+				{inputErrors && (
+					<ul class="mt-1 list-disc space-y-0.5 pl-5 text-body">
+						{[...new Set(Object.values(inputErrors).flat())].map((message) => (
+							<li>{message}</li>
+						))}
+					</ul>
+				)}
+			</div>
+		)
+	}
+
+	<div class="grid gap-4 sm:grid-cols-2">
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Tipe *</span>
+			<select
+				name="tipe"
+				required
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			>
+				{typeOptions.map((type: ActivityType) => (
+					<option value={type}>{ACTIVITY_TYPE_LABELS[type]}</option>
+				))}
+			</select>
+			{fieldError('tipe') && <span class="mt-1 block text-xs text-ink">{fieldError('tipe')}</span>}
+		</label>
+
+		<label class="block">
+			<span class="mb-1 block text-sm font-medium text-ink">Waktu *</span>
+			<input
+				name="waktu"
+				type="datetime-local"
+				required
+				value={defaultWaktu}
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			/>
+			{fieldError('waktu') && <span class="mt-1 block text-xs text-ink">{fieldError('waktu')}</span>}
+		</label>
+
+		{!projectId && projects && projects.length > 0 && (
+			<label class="block sm:col-span-2">
+				<span class="mb-1 block text-sm font-medium text-ink">Terkait project (opsional)</span>
+				<select
+					name="project_id"
+					class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+				>
+					<option value="">Tidak terkait project</option>
+					{projects.map((project) => (
+						<option value={project.id}>{project.nama}</option>
+					))}
+				</select>
+				{fieldError('project_id') && <span class="mt-1 block text-xs text-ink">{fieldError('project_id')}</span>}
+			</label>
+		)}
+
+		<label class="block sm:col-span-2">
+			<span class="mb-1 block text-sm font-medium text-ink">Isi *</span>
+			<textarea
+				name="isi"
+				rows="4"
+				required
+				maxlength="4000"
+				placeholder="Catat hasil chat, meeting, milestone, atau progres project..."
+				class="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+			></textarea>
+			{fieldError('isi') && <span class="mt-1 block text-xs text-ink">{fieldError('isi')}</span>}
+		</label>
+	</div>
+
+	<button
+		type="submit"
+		class="rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+	>
+		Simpan aktivitas
+	</button>
+</form>

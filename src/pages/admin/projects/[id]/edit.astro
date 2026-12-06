@@ -1,0 +1,71 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import ProjectForm from '../../../../components/admin/ProjectForm.astro';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import type { Client } from '../../../../lib/clients';
+import type { Project } from '../../../../lib/projects';
+import { createSupabaseServerClient } from '../../../../lib/supabase';
+
+const id = Number(Astro.params.id);
+const updateResult = Astro.getActionResult(actions.projects.update);
+
+if (updateResult && !updateResult.error) {
+	return Astro.redirect(`/admin/projects/${id}`);
+}
+
+if (!Number.isInteger(id) || id <= 0) {
+	return new Response('Project tidak ditemukan.', { status: 404 });
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const [{ data: projectData, error: projectError }, { data: clientData, error: clientError }] =
+	await Promise.all([
+		supabase
+			.from('projects')
+			.select('id, client_id, nama, total_harga, status, deadline, created_at')
+			.eq('id', id)
+			.maybeSingle(),
+		supabase.from('clients').select('id, nama').order('nama', { ascending: true }),
+	]);
+
+if (projectError) {
+	return new Response('Gagal memuat project.', { status: 500 });
+}
+
+if (!projectData) {
+	return new Response('Project tidak ditemukan.', { status: 404 });
+}
+
+const project = projectData as unknown as Project;
+const clients = (clientData ?? []) as Pick<Client, 'id' | 'nama'>[];
+const actionError = updateResult?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+---
+
+<AdminLayout title={`Edit ${project.nama}`}>
+	<a href={`/admin/projects/${project.id}`} class="text-sm font-medium text-brand transition hover:text-brand-dark">
+		← Kembali ke detail project
+	</a>
+
+	{clientError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			Gagal memuat daftar klien.
+		</p>
+	)}
+
+	<div class="mt-4">
+		<ProjectForm
+			mode="update"
+			clients={clients}
+			project={project}
+			inputErrors={inputErrors}
+			formError={formError}
+			cancelHref={`/admin/projects/${project.id}`}
+		/>
+	</div>
+</AdminLayout>

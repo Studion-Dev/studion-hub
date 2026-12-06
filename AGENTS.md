@@ -39,7 +39,7 @@ Jangan membaca ulang file yang sudah dibaca di sesi ini. Jangan membuka `pnpm-lo
 - Elemen yang dilacak diberi `data-track`. Struktur dan gaya mengikuti `DESIGN.md`. Jangan menyalin teks, gambar, atau branding situs lain.
 
 **Cakupan dan dependency**
-- Gunakan pnpm. **Jangan tambah dependency** tanpa bertanya. Pengecualian: paket Fontsource untuk Fredoka dan Poppins.
+- Gunakan pnpm. **Jangan tambah dependency** tanpa bertanya. Pengecualian: paket Fontsource untuk Momo Trust Display dan Poppins.
 - Jangan pakai framework UI (React, Vue, Svelte). Jangan menebak API Astro atau Supabase, baca dokumentasi versi yang terpasang.
 - Di luar cakupan: integrasi WhatsApp API, payment gateway, Meta CAPI, email otomatis, multi-user, portal klien. Link `wa.me` biasa boleh.
 

@@ -1,0 +1,99 @@
+---
+import type { LandingContent } from '../../config/landing';
+
+interface Props {
+	footer: LandingContent['footer'];
+	nav: LandingContent['nav'];
+}
+
+const { footer, nav } = Astro.props;
+const year = new Date().getFullYear();
+const links = [
+	{ href: '/#portofolio', label: nav.portfolio },
+	{ href: '/#layanan', label: nav.services },
+	{ href: '/#proses', label: nav.process },
+	{ href: '/#harga', label: nav.pricing },
+	{ href: '/#tentang', label: nav.about },
+	{ href: '/#kontak', label: nav.contact },
+];
+---
+
+<footer class="relative w-full overflow-hidden border-t border-white/10 bg-ink pt-16 pb-24 text-white/60 lg:pb-8">
+	<div
+		class="pointer-events-none absolute bottom-0 left-1/2 h-32 w-3/4 -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]"
+		aria-hidden="true"
+	>
+	</div>
+
+	<div class="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+		<div
+			class="flex flex-col gap-6 border-b border-white/10 pb-10 md:flex-row md:items-center md:justify-between"
+		>
+			<div class="flex flex-wrap items-center gap-4">
+				<a href="/#atas" class="font-display text-xl font-semibold tracking-tight text-white">
+					STUDION<span class="text-brand">WEB</span><span class="text-accent">.</span>
+				</a>
+				<span class="hidden h-4 w-px bg-white/15 sm:block" aria-hidden="true"></span>
+				<span
+					class="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-semibold text-white"
+				>
+					<span class="h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
+					{footer.status}
+				</span>
+			</div>
+
+			<nav
+				class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-white/60"
+				aria-label="Navigasi footer"
+			>
+				{
+					links.map((link) => (
+						<a href={link.href} class="transition hover:text-accent">
+							{link.label}
+						</a>
+					))
+				}
+			</nav>
+
+			<a
+				href="/#atas"
+				aria-label="Kembali ke atas"
+				class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/60 transition hover:border-brand/50 hover:text-white"
+			>
+				<svg
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m5 12 7-7 7 7"></path>
+					<path d="M12 19V5"></path>
+				</svg>
+			</a>
+		</div>
+
+		<div class="select-none overflow-hidden py-8 text-center sm:py-10" aria-hidden="true">
+			<p
+				class="bg-gradient-to-b from-white/15 via-white/5 to-transparent bg-clip-text font-display text-[13vw] font-semibold uppercase leading-none tracking-tighter text-transparent lg:text-[120px]"
+			>
+				STUDION WEB
+			</p>
+		</div>
+
+		<div
+			class="flex flex-col gap-3 border-t border-white/10 pt-6 text-xs font-medium text-white/40 sm:flex-row sm:items-center sm:justify-between"
+		>
+			<p>© {year} Studion Web.</p>
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+				<span>{footer.tagline}</span>
+				<span class="hidden sm:inline" aria-hidden="true">•</span>
+				<span>{footer.note}</span>
+			</div>
+		</div>
+	</div>
+</footer>

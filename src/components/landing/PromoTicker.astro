@@ -1,0 +1,96 @@
+---
+import type { LandingContent } from '../../config/landing';
+import { formatDate } from '../../lib/format';
+import { getSlotState } from '../../lib/packages';
+
+interface Props {
+	packages: LandingContent['packages'];
+}
+
+const { packages } = Astro.props;
+const slot = getSlotState(packages.slots);
+const deadline = packages.slots.endsAt ? formatDate(packages.slots.endsAt) : '';
+
+let message = 'Harga normal berlaku.';
+
+if (slot.status === 'active') {
+	message = `${packages.slots.label} — Sisa ${slot.remaining} dari ${slot.total} kuota`;
+
+	if (deadline) {
+		message += ` • Berakhir ${deadline}`;
+	}
+
+	if (slot.daysLeft !== null) {
+		message += slot.daysLeft === 0 ? ' • Berakhir hari ini' : ` • ${slot.daysLeft} hari lagi`;
+	}
+
+	message += ' • Harga kembali normal setelah kuota habis.';
+} else if (slot.status === 'quota_full') {
+	message = 'Kuota promo sudah habis — harga kembali normal.';
+} else if (slot.status === 'deadline_passed') {
+	message = 'Promo berakhir — harga kembali normal.';
+}
+
+const badge = slot.status === 'active' ? 'PROMO' : 'INFO';
+---
+
+<div
+	class="fixed inset-x-0 top-0 z-50 flex h-9 items-center gap-3 border-b border-white/10 bg-ink px-3 sm:px-4"
+	aria-label={message}
+>
+	<span class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold tracking-wide text-ink">
+		{badge}
+	</span>
+
+	<div class="ticker min-w-0 flex-1 overflow-hidden">
+		<div class="ticker-track flex w-max items-center whitespace-nowrap text-[11px] text-white/70 sm:text-xs">
+			<span class="pr-8">{message}</span>
+			<span class="pr-8" aria-hidden="true">{message}</span>
+		</div>
+	</div>
+
+	{
+		slot.status === 'active' && slot.daysLeft !== null && (
+			<span class="hidden shrink-0 text-[11px] font-semibold text-accent sm:block">
+				{slot.daysLeft === 0 ? 'Berakhir hari ini' : `${slot.daysLeft} hari lagi`}
+			</span>
+		)
+	}
+</div>
+
+<style>
+	@keyframes ticker {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-50%);
+		}
+	}
+
+	.ticker-track {
+		animation: ticker 32s linear infinite;
+	}
+
+	.ticker:hover .ticker-track,
+	.ticker:focus-within .ticker-track {
+		animation-play-state: paused;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ticker-track {
+			animation: none !important;
+			width: 100%;
+		}
+
+		.ticker-track > [aria-hidden='true'] {
+			display: none;
+		}
+
+		.ticker-track > span {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			padding-right: 0;
+		}
+	}
+</style>

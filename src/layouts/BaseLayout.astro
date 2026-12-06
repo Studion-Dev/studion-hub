@@ -4,11 +4,13 @@ import '../styles/global.css';
 interface Props {
 	title?: string;
 	description?: string;
+	isLoading?: boolean;
 }
 
 const {
 	title = 'StudionWeb',
 	description = 'StudionWeb: landing page dan sistem manajemen project.',
+	isLoading = false,
 } = Astro.props;
 ---
 
@@ -24,7 +26,7 @@ const {
 		<slot name="head" />
 		<title>{title}</title>
 	</head>
-	<body>
+	<body class:list={[isLoading && 'is-loading']}>
 		<slot />
 	</body>
 </html>

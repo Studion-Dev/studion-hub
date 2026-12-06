@@ -1,0 +1,206 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import type { Client, ClientStatus } from '../../../lib/clients';
+import { CLIENT_STATUSES, CLIENT_STATUS_LABELS } from '../../../lib/clients';
+import { formatDateTime } from '../../../lib/format';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim();
+const statusParam = Astro.url.searchParams.get('status') ?? '';
+const statusFilter = CLIENT_STATUSES.includes(statusParam as ClientStatus)
+	? (statusParam as ClientStatus)
+	: '';
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('clients')
+	.select('id, nama, kontak, sumber, status, catatan, created_at')
+	.order('created_at', { ascending: false })
+	.limit(500);
+
+const clients = (data ?? []) as unknown as Client[];
+const loadError = error
+	? 'Gagal memuat data klien. Pastikan migrasi 004_clients.sql sudah dijalankan.'
+	: '';
+const needle = q.toLowerCase();
+const filtered = clients.filter((client) => {
+	if (statusFilter && client.status !== statusFilter) {
+		return false;
+	}
+
+	if (!needle) {
+		return true;
+	}
+
+	return [client.nama, client.kontak, client.sumber, client.catatan]
+		.filter(Boolean)
+		.some((value) => value!.toLowerCase().includes(needle));
+});
+
+const hasFilter = Boolean(q || statusFilter);
+const statusClasses: Record<ClientStatus, string> = {
+	prospek: 'border border-line bg-surface text-body',
+	aktif: 'bg-brand-soft text-brand',
+	selesai: 'bg-ink text-white',
+	nonaktif: 'bg-surface text-body/70',
+};
+const activeCount = clients.filter((client) => client.status === 'aktif').length;
+const prospekCount = clients.filter((client) => client.status === 'prospek').length;
+const finishedCount = clients.filter((client) => client.status === 'selesai' || client.status === 'nonaktif').length;
+---
+
+<AdminLayout title="Klien">
+	<section class="relative overflow-hidden rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+		<div class="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-soft blur-3xl" aria-hidden="true"></div>
+		<div class="relative flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-widest text-brand">CRM</p>
+				<h2 class="mt-1 font-sans text-2xl font-semibold text-ink">Data klien</h2>
+				<p class="mt-1 max-w-lg text-sm text-body">
+					Catat, cari, dan pantau status klien. {loadError ? 'Data belum bisa dimuat.' : `${filtered.length} klien ditampilkan.`}
+				</p>
+			</div>
+			<a
+				href="/admin/clients/new"
+				class="rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+			>
+				Tambah klien
+			</a>
+		</div>
+
+		<div class="relative mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Total</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{clients.length}</p>
+			</div>
+			<div class="rounded-2xl bg-brand-soft p-3">
+				<p class="text-xs text-brand">Aktif</p>
+				<p class="mt-1 text-xl font-semibold text-brand">{activeCount}</p>
+			</div>
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Prospek</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{prospekCount}</p>
+			</div>
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Selesai/Nonaktif</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{finishedCount}</p>
+			</div>
+		</div>
+	</section>
+
+	{loadError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{loadError}
+		</p>
+	)}
+
+	<form method="GET" action="/admin/clients" class="mt-4 flex flex-col gap-2 rounded-2xl border border-line bg-paper p-3 shadow-sm sm:flex-row sm:items-center">
+		<input
+			name="q"
+			type="search"
+			value={q}
+			placeholder="Cari nama, kontak, sumber, atau catatan..."
+			class="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+		/>
+		<select
+			name="status"
+			class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+		>
+			<option value="" selected={!statusFilter}>Semua status</option>
+			{CLIENT_STATUSES.map((status) => (
+				<option value={status} selected={statusFilter === status}>
+					{CLIENT_STATUS_LABELS[status]}
+				</option>
+			))}
+		</select>
+		<button
+			type="submit"
+			class="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+		>
+			Cari
+		</button>
+		{hasFilter && (
+			<a href="/admin/clients" class="rounded-xl px-3 py-2.5 text-center text-sm font-medium text-body transition hover:bg-surface">
+				Reset
+			</a>
+		)}
+	</form>
+
+	{filtered.length === 0 ? (
+		<div class="mt-4 rounded-2xl border border-line bg-paper p-6">
+			<p class="text-sm text-body">
+				{clients.length === 0
+					? 'Belum ada klien. Tambahkan klien pertama dari tombol di atas.'
+					: 'Tidak ada klien yang cocok dengan pencarian.'}
+			</p>
+		</div>
+	) : (
+		<>
+			<div class="mt-4 hidden overflow-hidden rounded-2xl border border-line bg-paper shadow-sm md:block">
+				<table class="w-full text-left text-sm">
+					<thead class="bg-surface text-xs uppercase tracking-wide text-body">
+						<tr>
+							<th scope="col" class="px-4 py-3 font-medium">Nama</th>
+							<th scope="col" class="px-4 py-3 font-medium">Kontak</th>
+							<th scope="col" class="px-4 py-3 font-medium">Sumber</th>
+							<th scope="col" class="px-4 py-3 font-medium">Status</th>
+							<th scope="col" class="px-4 py-3 font-medium">Dibuat</th>
+							<th scope="col" class="px-4 py-3 text-right font-medium">Aksi</th>
+						</tr>
+					</thead>
+					<tbody>
+						{filtered.map((client) => (
+							<tr class="border-t border-line last:border-0">
+								<td class="px-4 py-3">
+									<a href={`/admin/clients/${client.id}`} class="font-semibold text-ink transition hover:text-brand">
+										{client.nama}
+									</a>
+								</td>
+								<td class="px-4 py-3 text-body">{client.kontak ?? '—'}</td>
+								<td class="px-4 py-3 text-body">{client.sumber ?? '—'}</td>
+								<td class="px-4 py-3">
+									<span class:list={['inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', statusClasses[client.status]]}>
+										{CLIENT_STATUS_LABELS[client.status]}
+									</span>
+								</td>
+								<td class="whitespace-nowrap px-4 py-3 text-body">{formatDateTime(client.created_at)}</td>
+								<td class="px-4 py-3 text-right">
+									<a href={`/admin/clients/${client.id}/edit`} class="text-sm font-medium text-brand transition hover:text-brand-dark">
+										Edit
+									</a>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+
+			<ul class="mt-4 space-y-3 md:hidden">
+				{filtered.map((client) => (
+					<li class="rounded-2xl border border-line bg-paper p-4 shadow-sm">
+						<div class="flex items-start justify-between gap-3">
+							<a href={`/admin/clients/${client.id}`} class="font-semibold text-ink">
+								{client.nama}
+							</a>
+							<span class:list={['shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold', statusClasses[client.status]]}>
+								{CLIENT_STATUS_LABELS[client.status]}
+							</span>
+						</div>
+						<p class="mt-1 text-sm text-body">{client.kontak ?? 'Kontak belum diisi'}</p>
+						<p class="mt-0.5 text-xs text-body">
+							{client.sumber ? `Sumber: ${client.sumber}` : 'Sumber belum diisi'} · {formatDateTime(client.created_at)}
+						</p>
+						<div class="mt-3 flex gap-3 text-sm font-medium">
+							<a href={`/admin/clients/${client.id}`} class="text-brand">Detail</a>
+							<a href={`/admin/clients/${client.id}/edit`} class="text-body">Edit</a>
+						</div>
+					</li>
+				))}
+			</ul>
+		</>
+	)}
+</AdminLayout>

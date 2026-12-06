@@ -1,0 +1,67 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import ProjectForm from '../../../components/admin/ProjectForm.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import type { Client } from '../../../lib/clients';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+const result = Astro.getActionResult(actions.projects.create);
+
+if (result && !result.error) {
+	return Astro.redirect(`/admin/projects/${result.data.id}`);
+}
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('clients')
+	.select('id, nama')
+	.order('nama', { ascending: true });
+
+const clients = (data ?? []) as Pick<Client, 'id' | 'nama'>[];
+const loadError = error ? 'Gagal memuat daftar klien.' : '';
+const clientParam = Number(Astro.url.searchParams.get('client_id') ?? '');
+const selectedClientId =
+	Number.isInteger(clientParam) && clients.some((client) => client.id === clientParam)
+		? clientParam
+		: undefined;
+
+const actionError = result?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+---
+
+<AdminLayout title="Tambah project">
+	<a href="/admin/projects" class="text-sm font-medium text-brand transition hover:text-brand-dark">
+		← Kembali ke daftar project
+	</a>
+
+	{loadError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{loadError}
+		</p>
+	)}
+
+	{clients.length === 0 ? (
+		<div class="mt-4 rounded-2xl border border-line bg-paper p-6">
+			<p class="text-sm text-body">Tambahkan klien dulu sebelum membuat project.</p>
+			<a href="/admin/clients/new" class="mt-3 inline-block text-sm font-semibold text-brand">
+				Tambah klien
+			</a>
+		</div>
+	) : (
+		<div class="mt-4">
+			<ProjectForm
+				mode="create"
+				clients={clients}
+				selectedClientId={selectedClientId}
+				inputErrors={inputErrors}
+				formError={formError}
+				cancelHref="/admin/projects"
+			/>
+		</div>
+	)}
+</AdminLayout>

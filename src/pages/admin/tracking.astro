@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { createSupabaseServerClient } from '../../lib/supabase';
+import type { EventName } from '../../lib/tracking';
 import {
 	createEmptyTrackingData,
 	EVENT_LABELS,
@@ -30,18 +31,38 @@ try {
 } catch {
 	loadError = true;
 }
+
+const eventAccents: Record<EventName, string> = {
+	page_view: 'bg-brand',
+	cta_whatsapp_click: 'bg-accent',
+	package_select: 'bg-ink',
+	demo_click: 'bg-brand/40',
+	project_click: 'bg-brand-dark',
+};
+const maxUtm = Math.max(...tracking.utm.map((entry) => entry.count), 1);
+const maxReferrer = Math.max(...tracking.referrers.map((entry) => entry.count), 1);
+const total30 = EVENT_NAMES.reduce((total, name) => total + tracking.last30[name], 0);
 ---
 
 <AdminLayout title="Tracking">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<p class="text-sm text-body">Ringkasan event landing page. Waktu dalam Asia/Jakarta.</p>
-		<a
-			href="/admin/tracking/test"
-			class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-		>
-			Halaman uji
-		</a>
-	</div>
+	<section class="relative overflow-hidden rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+		<div class="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-brand-soft blur-3xl" aria-hidden="true"></div>
+		<div class="relative flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-widest text-brand">Tracking</p>
+				<h2 class="mt-1 font-sans text-2xl font-semibold text-ink">Performa landing page</h2>
+				<p class="mt-1 max-w-lg text-sm text-body">
+					{formatNumber(total30)} event dalam 30 hari terakhir. Waktu ditampilkan dalam Asia/Jakarta.
+				</p>
+			</div>
+			<a
+				href="/admin/tracking/test"
+				class="rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+			>
+				Halaman uji
+			</a>
+		</div>
+	</section>
 
 	{
 		loadError && (
@@ -51,10 +72,11 @@ try {
 		)
 	}
 
-	<section class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Total event">
+	<section class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Total event">
 		{
 			EVENT_NAMES.map((name) => (
-				<article class="rounded-2xl border border-line bg-paper p-4">
+				<article class="rounded-2xl border border-line bg-paper p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+					<span class:list={['mb-3 block h-1 w-8 rounded-full', eventAccents[name]]} aria-hidden="true"></span>
 					<h2 class="font-sans text-sm font-medium text-body">{EVENT_LABELS[name]}</h2>
 					<p class="mt-1 text-3xl font-semibold text-ink">{formatNumber(tracking.today[name])}</p>
 					<p class="text-xs text-body">hari ini</p>
@@ -73,7 +95,7 @@ try {
 		}
 	</section>
 
-	<section class="mt-6 rounded-2xl border border-line bg-paper">
+	<section class="mt-6 overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
 		<div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
 			<h2 class="font-sans text-base font-semibold text-ink">Event terbaru</h2>
 			<span class="text-xs text-body">50 terakhir</span>
@@ -130,17 +152,23 @@ try {
 	</section>
 
 	<div class="mt-6 grid gap-4 md:grid-cols-2">
-		<section class="rounded-2xl border border-line bg-paper">
-			<div class="border-b border-line px-4 py-3">
-				<h2 class="font-sans text-base font-semibold text-ink">Sumber UTM (30 hari)</h2>
+		<section class="overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
+			<div class="flex items-center justify-between gap-2 border-b border-line bg-surface/60 px-4 py-3">
+				<h2 class="font-sans text-base font-semibold text-ink">Sumber UTM</h2>
+				<span class="text-xs text-body">30 hari</span>
 			</div>
 			{
 				tracking.utm.length > 0 ? (
 					<ul class="divide-y divide-line">
 						{tracking.utm.map((entry) => (
-							<li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-								<span class="truncate text-body">{entry.label}</span>
-								<span class="font-semibold text-ink">{formatNumber(entry.count)}</span>
+							<li class="px-4 py-3">
+								<div class="flex items-center justify-between gap-3 text-sm">
+									<span class="truncate text-body">{entry.label}</span>
+									<span class="font-semibold text-ink">{formatNumber(entry.count)}</span>
+								</div>
+								<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface">
+									<div class="h-full rounded-full bg-brand" style={`width: ${Math.round((entry.count / maxUtm) * 100)}%`}></div>
+								</div>
 							</li>
 						))}
 					</ul>
@@ -150,17 +178,23 @@ try {
 			}
 		</section>
 
-		<section class="rounded-2xl border border-line bg-paper">
-			<div class="border-b border-line px-4 py-3">
-				<h2 class="font-sans text-base font-semibold text-ink">Referrer (30 hari)</h2>
+		<section class="overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
+			<div class="flex items-center justify-between gap-2 border-b border-line bg-surface/60 px-4 py-3">
+				<h2 class="font-sans text-base font-semibold text-ink">Referrer</h2>
+				<span class="text-xs text-body">30 hari</span>
 			</div>
 			{
 				tracking.referrers.length > 0 ? (
 					<ul class="divide-y divide-line">
 						{tracking.referrers.map((entry) => (
-							<li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-								<span class="truncate text-body">{entry.label}</span>
-								<span class="font-semibold text-ink">{formatNumber(entry.count)}</span>
+							<li class="px-4 py-3">
+								<div class="flex items-center justify-between gap-3 text-sm">
+									<span class="truncate text-body">{entry.label}</span>
+									<span class="font-semibold text-ink">{formatNumber(entry.count)}</span>
+								</div>
+								<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface">
+									<div class="h-full rounded-full bg-accent" style={`width: ${Math.round((entry.count / maxReferrer) * 100)}%`}></div>
+								</div>
 							</li>
 						))}
 					</ul>

@@ -5,6 +5,7 @@ export const EVENT_NAMES = [
 	'cta_whatsapp_click',
 	'package_select',
 	'demo_click',
+	'project_click',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -14,6 +15,7 @@ export const EVENT_LABELS: Record<EventName, string> = {
 	cta_whatsapp_click: 'Klik WhatsApp',
 	package_select: 'Pilih paket',
 	demo_click: 'Klik demo',
+	project_click: 'Klik proyek',
 };
 
 export type TrackingEvent = {
@@ -55,6 +57,7 @@ export function createEmptyCounts(): Counts {
 		cta_whatsapp_click: 0,
 		package_select: 0,
 		demo_click: 0,
+		project_click: 0,
 	};
 }
 

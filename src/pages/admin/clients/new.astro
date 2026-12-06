@@ -1,0 +1,30 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import ClientForm from '../../../components/admin/ClientForm.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+
+const result = Astro.getActionResult(actions.clients.create);
+
+if (result && !result.error) {
+	return Astro.redirect(`/admin/clients/${result.data.id}`);
+}
+
+const actionError = result?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+---
+
+<AdminLayout title="Tambah klien">
+	<a href="/admin/clients" class="text-sm font-medium text-brand transition hover:text-brand-dark">
+		← Kembali ke daftar klien
+	</a>
+
+	<div class="mt-4">
+		<ClientForm
+			mode="create"
+			inputErrors={inputErrors}
+			formError={formError}
+			cancelHref="/admin/clients"
+		/>
+	</div>
+</AdminLayout>

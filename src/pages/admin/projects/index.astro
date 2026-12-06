@@ -1,0 +1,229 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { formatDate, formatRupiah } from '../../../lib/format';
+import type { Project, ProjectStatus } from '../../../lib/projects';
+import {
+	PAYMENT_STATUS_LABELS,
+	PROJECT_STATUS_LABELS,
+	PROJECT_STATUSES,
+	summarizeProject,
+} from '../../../lib/projects';
+import { createSupabaseServerClient } from '../../../lib/supabase';
+
+type ProjectRow = Project & {
+	clients: { nama: string } | null;
+};
+
+const statusParam = Astro.url.searchParams.get('status') ?? '';
+const statusFilter = PROJECT_STATUSES.includes(statusParam as ProjectStatus)
+	? (statusParam as ProjectStatus)
+	: '';
+
+const supabase = createSupabaseServerClient({
+	cookies: Astro.cookies,
+	request: Astro.request,
+});
+
+const { data, error } = await supabase
+	.from('projects')
+	.select('id, client_id, nama, total_harga, status, deadline, created_at, clients(nama)')
+	.order('created_at', { ascending: false })
+	.limit(500);
+
+const rows = (data ?? []) as unknown as ProjectRow[];
+let paymentsByProject = new Map<number, number>();
+let loadError = error
+	? 'Gagal memuat project. Pastikan migrasi 005_projects_payments.sql sudah dijalankan.'
+	: '';
+
+if (!loadError && rows.length > 0) {
+	const projectIds = rows.map((row) => row.id);
+	const { data: paymentRows, error: paymentError } = await supabase
+		.from('payments')
+		.select('project_id, jumlah')
+		.in('project_id', projectIds);
+
+	if (paymentError) {
+		loadError = 'Gagal memuat pembayaran project.';
+	} else {
+		paymentsByProject = new Map();
+
+		for (const payment of (paymentRows ?? []) as { project_id: number; jumlah: number }[]) {
+			paymentsByProject.set(
+				payment.project_id,
+				(paymentsByProject.get(payment.project_id) ?? 0) + payment.jumlah,
+			);
+		}
+	}
+}
+
+const projects = rows.filter((project) => !statusFilter || project.status === statusFilter);
+const totalValue = projects.reduce((total, project) => total + project.total_harga, 0);
+const totalPaid = projects.reduce(
+	(total, project) => total + (paymentsByProject.get(project.id) ?? 0),
+	0,
+);
+
+const statusClasses: Record<ProjectStatus, string> = {
+	berjalan: 'bg-brand-soft text-brand',
+	selesai: 'bg-ink text-white',
+	batal: 'bg-surface text-body/70',
+};
+---
+
+<AdminLayout title="Project">
+	<section class="relative overflow-hidden rounded-3xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+		<div class="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-soft blur-3xl" aria-hidden="true"></div>
+		<div class="relative flex flex-wrap items-start justify-between gap-4">
+			<div>
+				<p class="text-xs font-semibold uppercase tracking-widest text-brand">Project</p>
+				<h2 class="mt-1 font-sans text-2xl font-semibold text-ink">Progress & tagihan</h2>
+				<p class="mt-1 max-w-lg text-sm text-body">
+					Pantau nilai project, pembayaran masuk, dan sisa tagihan. {loadError ? 'Data belum bisa dimuat.' : `${projects.length} project ditampilkan.`}
+				</p>
+			</div>
+			<a
+				href="/admin/projects/new"
+				class="rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+			>
+				Tambah project
+			</a>
+		</div>
+
+		<div class="relative mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Project</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{projects.length}</p>
+			</div>
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Total nilai</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{formatRupiah(totalValue)}</p>
+			</div>
+			<div class="rounded-2xl bg-brand-soft p-3">
+				<p class="text-xs text-brand">Terbayar</p>
+				<p class="mt-1 text-xl font-semibold text-brand">{formatRupiah(totalPaid)}</p>
+			</div>
+			<div class="rounded-2xl bg-surface p-3">
+				<p class="text-xs text-body">Sisa</p>
+				<p class="mt-1 text-xl font-semibold text-ink">{formatRupiah(Math.max(totalValue - totalPaid, 0))}</p>
+			</div>
+		</div>
+	</section>
+
+	{loadError && (
+		<p role="alert" class="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
+			{loadError}
+		</p>
+	)}
+
+	<form method="GET" action="/admin/projects" class="mt-4 flex flex-col gap-2 rounded-2xl border border-line bg-paper p-3 shadow-sm sm:flex-row sm:items-center">
+		<select
+			name="status"
+			class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+		>
+			<option value="" selected={!statusFilter}>Semua status</option>
+			{PROJECT_STATUSES.map((status) => (
+				<option value={status} selected={statusFilter === status}>
+					{PROJECT_STATUS_LABELS[status]}
+				</option>
+			))}
+		</select>
+		<button type="submit" class="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90">
+			Filter
+		</button>
+		{statusFilter && (
+			<a href="/admin/projects" class="rounded-xl px-3 py-2.5 text-center text-sm font-medium text-body transition hover:bg-surface">
+				Reset
+			</a>
+		)}
+	</form>
+
+	{projects.length === 0 ? (
+		<div class="mt-4 rounded-2xl border border-line bg-paper p-6">
+			<p class="text-sm text-body">
+				{rows.length === 0
+					? 'Belum ada project. Tambahkan project pertama dari tombol di atas.'
+					: 'Tidak ada project dengan status tersebut.'}
+			</p>
+		</div>
+	) : (
+		<>
+			<div class="mt-4 hidden overflow-hidden rounded-2xl border border-line bg-paper shadow-sm lg:block">
+				<table class="w-full text-left text-sm">
+					<thead class="bg-surface text-xs uppercase tracking-wide text-body">
+						<tr>
+							<th scope="col" class="px-4 py-3 font-medium">Project</th>
+							<th scope="col" class="px-4 py-3 font-medium">Klien</th>
+							<th scope="col" class="px-4 py-3 font-medium">Total</th>
+							<th scope="col" class="px-4 py-3 font-medium">Terbayar</th>
+							<th scope="col" class="px-4 py-3 font-medium">Sisa</th>
+							<th scope="col" class="px-4 py-3 font-medium">Status</th>
+							<th scope="col" class="px-4 py-3 font-medium">Deadline</th>
+						</tr>
+					</thead>
+					<tbody>
+						{projects.map((project) => {
+							const paid = paymentsByProject.get(project.id) ?? 0;
+							const remaining = Math.max(project.total_harga - paid, 0);
+							const paymentStatus = summarizeProject(project, [{ jumlah: paid }]).status;
+							return (
+								<tr class="border-t border-line last:border-0">
+									<td class="px-4 py-3">
+										<a href={`/admin/projects/${project.id}`} class="font-semibold text-ink transition hover:text-brand">
+											{project.nama}
+										</a>
+									</td>
+									<td class="px-4 py-3 text-body">{project.clients?.nama ?? '—'}</td>
+									<td class="whitespace-nowrap px-4 py-3 text-body">{formatRupiah(project.total_harga)}</td>
+									<td class="whitespace-nowrap px-4 py-3 text-body">{formatRupiah(paid)}</td>
+									<td class="whitespace-nowrap px-4 py-3 text-body">{formatRupiah(remaining)}</td>
+									<td class="px-4 py-3">
+										<div class="flex flex-col gap-1">
+											<span class:list={['inline-flex w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold', statusClasses[project.status]]}>
+												{PROJECT_STATUS_LABELS[project.status]}
+											</span>
+											<span class="text-[11px] text-body">{PAYMENT_STATUS_LABELS[paymentStatus]}</span>
+										</div>
+									</td>
+									<td class="whitespace-nowrap px-4 py-3 text-body">
+										{project.deadline ? formatDate(project.deadline) : '—'}
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
+
+			<ul class="mt-4 space-y-3 lg:hidden">
+				{projects.map((project) => {
+					const paid = paymentsByProject.get(project.id) ?? 0;
+					const remaining = Math.max(project.total_harga - paid, 0);
+					const paymentStatus = summarizeProject(project, [{ jumlah: paid }]).status;
+					return (
+						<li class="rounded-2xl border border-line bg-paper p-4 shadow-sm">
+							<div class="flex items-start justify-between gap-3">
+								<a href={`/admin/projects/${project.id}`} class="font-semibold text-ink">
+									{project.nama}
+								</a>
+								<span class:list={['shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold', statusClasses[project.status]]}>
+									{PROJECT_STATUS_LABELS[project.status]}
+								</span>
+							</div>
+							<p class="mt-1 text-xs text-body">{project.clients?.nama ?? 'Klien tidak ditemukan'}</p>
+							<p class="mt-2 text-sm text-body">
+								{formatRupiah(project.total_harga)} · {PAYMENT_STATUS_LABELS[paymentStatus]}
+							</p>
+							<p class="mt-1 text-xs text-body">
+								Terbayar {formatRupiah(paid)} · Sisa {formatRupiah(remaining)}
+							</p>
+							<p class="mt-1 text-xs text-body">
+								Deadline: {project.deadline ? formatDate(project.deadline) : '—'}
+							</p>
+						</li>
+					);
+				})}
+			</ul>
+		</>
+	)}
+</AdminLayout>

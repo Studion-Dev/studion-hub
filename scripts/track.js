@@ -80,6 +80,10 @@
 			meta.niche = dataset.niche;
 		}
 
+		if (dataset.proyek) {
+			meta.proyek = dataset.proyek;
+		}
+
 		return meta;
 	}
 

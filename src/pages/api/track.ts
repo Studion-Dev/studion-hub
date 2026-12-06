@@ -45,7 +45,14 @@ const eventSchema = z.discriminatedUnion('name', [
 		.object({
 			name: z.literal('demo_click'),
 			...baseFields,
-			meta: z.object({ niche: z.enum(['florist', 'katering', 'bakery']) }).strict(),
+			meta: z.object({ proyek: z.string().trim().min(1).max(80) }).strict(),
+		})
+		.strict(),
+	z
+		.object({
+			name: z.literal('project_click'),
+			...baseFields,
+			meta: z.object({ proyek: z.string().trim().min(1).max(80) }).strict(),
 		})
 		.strict(),
 ]);
