@@ -1,0 +1,82 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const result = Astro.getActionResult(actions.auth.login);
+const actionError = result?.error;
+const inputErrors = actionError && isInputError(actionError) ? actionError.fields : null;
+const formError = actionError && !isInputError(actionError) ? actionError.message : null;
+
+const nextParam = Astro.url.searchParams.get('next');
+const nextPath =
+	nextParam && nextParam.startsWith('/admin') && !nextParam.startsWith('//')
+		? nextParam
+		: '/admin';
+
+if (Astro.locals.user || (result && !result.error)) {
+	return Astro.redirect(nextPath);
+}
+---
+
+<BaseLayout title="Masuk Admin" description="Halaman masuk dashboard admin StudionWeb.">
+	<Fragment slot="head">
+		<meta name="robots" content="noindex, nofollow" />
+	</Fragment>
+
+	<main class="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
+		<div class="w-full max-w-sm">
+			<div class="mb-6 text-center">
+				<a href="/" class="font-display text-2xl font-semibold text-ink">StudionWeb</a>
+				<p class="mt-2 text-sm text-body">Masuk ke dashboard admin.</p>
+			</div>
+
+			<div class="rounded-2xl border border-line bg-paper p-6 shadow-sm">
+				{
+					formError && (
+						<p
+							role="alert"
+							class="mb-4 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium text-ink"
+						>
+							{formError}
+						</p>
+					)
+				}
+
+				<form method="POST" action={actions.auth.login} class="space-y-4">
+					<div>
+						<label for="email" class="mb-1 block text-sm font-medium text-ink">Email</label>
+						<input
+							id="email"
+							name="email"
+							type="email"
+							autocomplete="email"
+							required
+							class="w-full rounded-xl border border-line bg-paper px-3 py-3 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+						/>
+						{inputErrors?.email && <p class="mt-1 text-sm text-body">{inputErrors.email.join(' ')}</p>}
+					</div>
+
+					<div>
+						<label for="password" class="mb-1 block text-sm font-medium text-ink">Password</label>
+						<input
+							id="password"
+							name="password"
+							type="password"
+							autocomplete="current-password"
+							required
+							class="w-full rounded-xl border border-line bg-paper px-3 py-3 text-base text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft"
+						/>
+						{inputErrors?.password && <p class="mt-1 text-sm text-body">{inputErrors.password.join(' ')}</p>}
+					</div>
+
+					<button
+						type="submit"
+						class="w-full rounded-full bg-brand px-4 py-3 text-base font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+					>
+						Masuk
+					</button>
+				</form>
+			</div>
+		</div>
+	</main>
+</BaseLayout>

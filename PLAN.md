@@ -113,13 +113,13 @@ Aturan endpoint `POST /api/track`:
 Centang item di sini setiap selesai.
 
 ### Batch 1: Fondasi
-- [ ] Init Astro (TypeScript), Tailwind, adapter server, struktur folder di atas
-- [ ] Koneksi Supabase (`lib/supabase.ts`, client server dengan cookie)
-- [ ] Migrasi `001_init.sql`: tabel `events` dan `site_content` beserta RLS
-- [ ] `BaseLayout` dan `AdminLayout`
-- [ ] Halaman `/admin/login` (email dan password)
-- [ ] `middleware.ts` yang memblokir `/admin/*` tanpa session
-- [ ] `.env.example` dan `README` singkat cara menjalankan
+- [x] Init Astro (TypeScript), Tailwind, adapter server, struktur folder di atas
+- [x] Koneksi Supabase (`lib/supabase.ts`, client server dengan cookie)
+- [x] Migrasi `001_init.sql`: tabel `events` dan `site_content` beserta RLS
+- [x] `BaseLayout` dan `AdminLayout`
+- [x] Halaman `/admin/login` (email dan password)
+- [x] `middleware.ts` yang memblokir `/admin/*` tanpa session
+- [x] `.env.example` dan `README` singkat cara menjalankan
 
 **Selesai bila:** bisa login, masuk ke halaman admin kosong, dan akses `/admin` tanpa login diarahkan ke login.
 
@@ -203,4 +203,7 @@ Centang item di sini setiap selesai.
 
 ## 9. Catatan sesi
 
-(Isi setelah tiap sesi: apa yang selesai, keputusan baru, masalah yang belum beres.)
+- **2026-12-06** — Batch 1 diimplementasikan: Astro 7 + TypeScript strict, Tailwind 4 + token desain, adapter Node standalone, struktur folder, koneksi Supabase berbasis cookie, migrasi `001_init.sql` (sudah dijalankan pemilik; RLS terverifikasi), `BaseLayout`/`AdminLayout`, login/logout lewat Astro Actions, middleware proteksi `/admin`, dan `README`.
+- Sign-up publik Supabase sudah dimatikan.
+- Keputusan: `typescript` dipin ke 6.x karena `@astrojs/check`/Volar belum mendukung TypeScript 7. Environment Supabase memakai `astro:env` (`access: 'secret'`).
+- Login manual dengan user admin asli **berhasil**. Kriteria "Selesai bila" Batch 1 terpenuhi; Batch 1 selesai.

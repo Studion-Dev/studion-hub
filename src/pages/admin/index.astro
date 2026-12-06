@@ -1,0 +1,18 @@
+---
+import { actions } from 'astro:actions';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+const result = Astro.getActionResult(actions.auth.logout);
+
+if (result && !result.error) {
+	return Astro.redirect('/admin/login');
+}
+---
+
+<AdminLayout title="Ringkasan">
+	<div class="rounded-2xl border border-line bg-paper p-6">
+		<p class="text-body">
+			Dashboard masih kosong. Ringkasan tracking, klien, dan tagihan akan diisi pada batch berikutnya.
+		</p>
+	</div>
+</AdminLayout>

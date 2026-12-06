@@ -1,0 +1,43 @@
+---
+import { actions } from 'astro:actions';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+const user = Astro.locals.user;
+---
+
+<BaseLayout title={`${title} | Admin StudionWeb`}>
+	<Fragment slot="head">
+		<meta name="robots" content="noindex, nofollow" />
+	</Fragment>
+
+	<div class="min-h-screen bg-surface">
+		<header class="border-b border-line bg-paper">
+			<div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+				<a href="/admin" class="font-display text-lg font-semibold text-ink">StudionWeb Admin</a>
+				<div class="flex items-center gap-3">
+					{user && <span class="hidden text-sm text-body sm:inline">{user.email}</span>}
+					<form method="POST" action={actions.auth.logout}>
+						<button
+							type="submit"
+							class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+						>
+							Keluar
+						</button>
+					</form>
+				</div>
+			</div>
+		</header>
+
+		<main class="mx-auto w-full max-w-5xl px-4 py-6">
+			<h1 class="text-2xl">{title}</h1>
+			<div class="mt-6">
+				<slot />
+			</div>
+		</main>
+	</div>
+</BaseLayout>
