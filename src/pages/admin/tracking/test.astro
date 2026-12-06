@@ -1,0 +1,99 @@
+---
+import TrackingScript from '../../../components/TrackingScript.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+
+const buttonClass =
+	'rounded-xl border border-line bg-paper px-3 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+---
+
+<AdminLayout title="Uji Tracking">
+	<TrackingScript />
+
+	<p class="text-sm text-body">
+		Klik tombol di bawah, lalu buka dashboard untuk memastikan event tercatat. Klik tombol tidak
+		memindahkan halaman.
+	</p>
+
+	<div class="mt-4 flex flex-wrap gap-3">
+		<a
+			href="/admin/tracking"
+			class="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+		>
+			Buka dashboard
+		</a>
+		<a
+			href="/admin/tracking/test?utm_source=test&utm_medium=manual&utm_campaign=batch2"
+			class="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+		>
+			Muat ulang dengan UTM
+		</a>
+	</div>
+
+	<div class="mt-6 grid gap-4 md:grid-cols-3">
+		<section class="rounded-2xl border border-line bg-paper p-4">
+			<h2 class="font-sans text-base font-semibold text-ink">CTA WhatsApp</h2>
+			<p class="mt-1 text-sm text-body">Event <code>cta_whatsapp_click</code>.</p>
+			<div class="mt-3 flex flex-col gap-2">
+				<button type="button" class={buttonClass} data-track="cta_whatsapp_click" data-lokasi="hero">
+					Klik CTA hero
+				</button>
+				<button type="button" class={buttonClass} data-track="cta_whatsapp_click" data-lokasi="paket">
+					Klik CTA paket
+				</button>
+				<button type="button" class={buttonClass} data-track="cta_whatsapp_click" data-lokasi="footer">
+					Klik CTA footer
+				</button>
+			</div>
+		</section>
+
+		<section class="rounded-2xl border border-line bg-paper p-4">
+			<h2 class="font-sans text-base font-semibold text-ink">Pilih paket</h2>
+			<p class="mt-1 text-sm text-body">Event <code>package_select</code>.</p>
+			<div class="mt-3 flex flex-col gap-2">
+				<button
+					type="button"
+					class={buttonClass}
+					data-track="package_select"
+					data-paket="starter"
+					data-harga="1000000"
+				>
+					Pilih Starter
+				</button>
+				<button
+					type="button"
+					class={buttonClass}
+					data-track="package_select"
+					data-paket="professional"
+					data-harga="2000000"
+				>
+					Pilih Professional
+				</button>
+				<button
+					type="button"
+					class={buttonClass}
+					data-track="package_select"
+					data-paket="business"
+					data-harga="3000000"
+				>
+					Pilih Business
+				</button>
+			</div>
+		</section>
+
+		<section class="rounded-2xl border border-line bg-paper p-4">
+			<h2 class="font-sans text-base font-semibold text-ink">Klik demo</h2>
+			<p class="mt-1 text-sm text-body">Event <code>demo_click</code>.</p>
+			<div class="mt-3 flex flex-col gap-2">
+				<button type="button" class={buttonClass} data-track="demo_click" data-niche="florist">
+					Demo florist
+				</button>
+				<button type="button" class={buttonClass} data-track="demo_click" data-niche="katering">
+					Demo katering
+				</button>
+				<button type="button" class={buttonClass} data-track="demo_click" data-niche="bakery">
+					Demo bakery
+				</button>
+			</div>
+		</section>
+	</div>
+</AdminLayout>

@@ -124,10 +124,10 @@ Centang item di sini setiap selesai.
 **Selesai bila:** bisa login, masuk ke halaman admin kosong, dan akses `/admin` tanpa login diarahkan ke login.
 
 ### Batch 2: Event tracking
-- [ ] Endpoint `POST /api/track` sesuai spesifikasi di bagian 6
-- [ ] `scripts/track.js` untuk `page_view` dan klik berbasis atribut `data-track`
-- [ ] Halaman `/admin/tracking`: total per jenis event (hari ini, 7 hari, 30 hari), tabel event terbaru, ringkasan per UTM dan referrer
-- [ ] Halaman dummy untuk menguji pengiriman event
+- [x] Endpoint `POST /api/track` sesuai spesifikasi di bagian 6
+- [x] `scripts/track.js` untuk `page_view` dan klik berbasis atribut `data-track`
+- [x] Halaman `/admin/tracking`: total per jenis event (hari ini, 7 hari, 30 hari), tabel event terbaru, ringkasan per UTM dan referrer
+- [x] Halaman dummy untuk menguji pengiriman event
 
 **Selesai bila:** klik di halaman dummy muncul di dashboard tracking dengan data yang benar.
 
@@ -207,3 +207,7 @@ Centang item di sini setiap selesai.
 - Sign-up publik Supabase sudah dimatikan.
 - Keputusan: `typescript` dipin ke 6.x karena `@astrojs/check`/Volar belum mendukung TypeScript 7. Environment Supabase memakai `astro:env` (`access: 'secret'`).
 - Login manual dengan user admin asli **berhasil**. Kriteria "Selesai bila" Batch 1 terpenuhi; Batch 1 selesai.
+- Batch 2 persiapan: `docs/tracking.md` dan migrasi `002_events_admin_read.sql` sudah dibuat. Migrasi menunggu dijalankan pemilik sebelum dashboard tracking bisa membaca `events`.
+- **2026-12-06** — Batch 2 diimplementasikan: endpoint `POST /api/track` (validasi Zod per event, batas body 8 KB, rate limit 60/menit/IP, tanpa data pribadi), `scripts/track.js` + `TrackingScript.astro`, dashboard `/admin/tracking`, halaman uji `/admin/tracking/test`, dan helper format Asia/Jakarta. Migrasi `002` sudah dijalankan pemilik.
+- Tes endpoint: event valid `204`, nama/meta invalid `400`, body 9 KB `413`, method salah `405`, rate limit `429`; `/admin/tracking` dan halaman uji tetap `302` ke login tanpa session.
+- Verifikasi manual berhasil: klik di halaman uji muncul di dashboard, UTM tercatat, dan logout dari halaman tracking berfungsi. Kriteria "Selesai bila" Batch 2 terpenuhi; Batch 2 selesai.

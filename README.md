@@ -66,6 +66,15 @@ pnpm preview      # pratinjau hasil build
 - `/` — landing page (masih placeholder sampai Batch 3)
 - `/admin/login` — masuk admin
 - `/admin` — dashboard kosong, wajib login
+- `/admin/tracking` — ringkasan event tracking, wajib login
+- `/admin/tracking/test` — halaman uji pengiriman event, wajib login
+
+## Event tracking
+
+- Endpoint: `POST /api/track` (lihat `docs/tracking.md`).
+- Script klien: `scripts/track.js`, dimuat lewat komponen `TrackingScript.astro`.
+- Dashboard: `/admin/tracking`.
+- Migrasi terkait: `002_events_admin_read.sql`.
 
 ## Keamanan
 

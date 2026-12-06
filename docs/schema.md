@@ -48,23 +48,25 @@ Menyimpan konten landing page per key. Publik boleh membaca; hanya admin yang lo
 
 | Tabel | `anon` | `authenticated` |
 |---|---|---|
-| `events` | `insert` saja | `insert` saja |
+| `events` | `insert` saja | `insert`, `select` |
 | `site_content` | `select` | `select`, `insert`, `update` |
 
 Policy:
 
 - `events_insert_public`: insert untuk `anon` dan `authenticated`, `with check (true)`.
+- `events_select_admin`: select untuk `authenticated` (migrasi `002_events_admin_read.sql`).
 - `site_content_select_public`: select untuk `anon` dan `authenticated`.
 - `site_content_insert_admin`: insert untuk `authenticated`.
 - `site_content_update_admin`: update untuk `authenticated`.
 
 Catatan:
 
-- Tidak ada policy `select` di `events`, jadi data tracking tidak bisa dibaca dari browser walaupun memakai anon key.
+- Tidak ada policy `select` untuk `anon` di `events`, jadi data tracking tidak bisa dibaca dari browser walaupun memakai anon key. Hanya admin yang login yang bisa membacanya.
 - Tidak ada policy `delete` di `site_content`. Penghapusan konten, bila nanti dibutuhkan, harus lewat migrasi dan keputusan pemilik.
 - Sign-up publik dimatikan di Supabase, jadi `authenticated` hanya berisi satu user admin.
 
 ## Migrasi
 
 - `001_init.sql` — `events` dan `site_content` (Batch 1).
+- `002_events_admin_read.sql` — grant select dan policy baca `events` untuk admin (Batch 2).
 - Tabel `clients`, `projects`, `payments`, `activities`, `time_logs`, `invoices` menyusul di batch masing-masing.
