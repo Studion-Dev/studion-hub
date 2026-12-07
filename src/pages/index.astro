@@ -16,8 +16,10 @@ import StickyWhatsApp from '../components/landing/StickyWhatsApp.astro';
 import TrackingScript from '../components/TrackingScript.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getLandingContent } from '../lib/content';
+import { getSlotState } from '../lib/packages';
 
 const content = await getLandingContent(Astro.cookies, Astro.request);
+const promoActive = getSlotState(content.packages.slots).active;
 ---
 
 <BaseLayout title={content.seo.title} description={content.seo.description} isLoading>
@@ -40,24 +42,21 @@ const content = await getLandingContent(Astro.cookies, Astro.request);
 	<div class="relative isolate bg-surface">
 		<div class="grid-backdrop pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
 
-		<div class="relative z-10 pt-9">
-			<PromoTicker packages={content.packages} />
-			<Navbar nav={content.nav} whatsapp={content.whatsapp} />
+		<div class:list={['relative z-10', promoActive && 'pt-9']}>
+			{promoActive && <PromoTicker packages={content.packages} />}
+			<Navbar nav={content.nav} whatsapp={content.whatsapp} offset={promoActive} />
 
 			<main id="konten">
 				<Hero hero={content.hero} whatsapp={content.whatsapp} services={content.services} />
 				<SocialProof
 					stats={content.stats}
-					projects={content.projects.items.length}
-					services={content.services.items.length}
-					packages={content.packages.items.length}
-					items={content.projects.items}
+					items={content.projects.items.filter((project) => project.category === 'Florist')}
 				/>
 				<Projects projects={content.projects} />
 				<Services services={content.services} whatsapp={content.whatsapp} />
 				<Process process={content.process} whatsapp={content.whatsapp} />
 				<Packages packages={content.packages} whatsapp={content.whatsapp} />
-				<About about={content.about} availability={content.hero.availability} />
+				<About about={content.about} />
 				<Faq faq={content.faq} />
 				<Contact contact={content.contact} whatsapp={content.whatsapp} />
 			</main>

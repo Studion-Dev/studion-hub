@@ -8,9 +8,11 @@ import StickyWhatsApp from '../../components/landing/StickyWhatsApp.astro';
 import TrackingScript from '../../components/TrackingScript.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getLandingContent } from '../../lib/content';
+import { getSlotState } from '../../lib/packages';
 import { buildWhatsAppUrl } from '../../lib/whatsapp';
 
 const content = await getLandingContent(Astro.cookies, Astro.request);
+const promoActive = getSlotState(content.packages.slots).active;
 const slug = Astro.params.slug ?? '';
 const projectIndex = content.projects.items.findIndex((item) => item.id === slug);
 
@@ -43,9 +45,9 @@ const otherProjects = content.projects.items
 	<div class="relative isolate bg-surface">
 		<div class="grid-backdrop pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
 
-		<div class="relative z-10 pt-9">
-			<PromoTicker packages={content.packages} />
-			<Navbar nav={content.nav} whatsapp={content.whatsapp} />
+		<div class:list={['relative z-10', promoActive && 'pt-9']}>
+			{promoActive && <PromoTicker packages={content.packages} />}
+			<Navbar nav={content.nav} whatsapp={content.whatsapp} offset={promoActive} />
 
 			<main id="konten" class="pb-20 md:pb-0">
 				<section id="atas" class="px-4 pb-10 pt-6 sm:px-6 md:pb-14">

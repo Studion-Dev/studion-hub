@@ -1,0 +1,152 @@
+---
+import { getCountdownParts } from '../../lib/packages';
+
+interface Props {
+	deadlineAt: number;
+	variant?: 'compact' | 'boxes';
+	class?: string;
+}
+
+const { deadlineAt, variant = 'compact', class: className } = Astro.props;
+const parts = getCountdownParts(deadlineAt);
+const pad = (value: number) => String(value).padStart(2, '0');
+const compactText =
+	parts.days > 0
+		? `${parts.days} hari ${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`
+		: `${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;
+const iso = new Date(deadlineAt).toISOString();
+const ariaLabel = parts.expired
+	? 'Promo berakhir'
+	: `Sisa waktu promo ${parts.days} hari ${parts.hours} jam ${parts.minutes} menit`;
+const units = [
+	{ key: 'days', label: 'Hari', value: parts.days },
+	{ key: 'hours', label: 'Jam', value: parts.hours },
+	{ key: 'minutes', label: 'Menit', value: parts.minutes },
+	{ key: 'seconds', label: 'Detik', value: parts.seconds },
+];
+---
+
+{
+	variant === 'compact' ? (
+		<span
+			data-countdown
+			data-deadline={iso}
+			data-variant="compact"
+			role="timer"
+			aria-label={ariaLabel}
+			class:list={['tabular-nums', className]}
+		>
+			<span data-countdown-value>{parts.expired ? 'Promo berakhir' : compactText}</span>
+		</span>
+	) : (
+		<div
+			data-countdown
+			data-deadline={iso}
+			data-variant="boxes"
+			role="timer"
+			aria-label={ariaLabel}
+			class:list={['shrink-0', className]}
+		>
+			<div class="flex items-start gap-2">
+				{units.map((unit) => (
+					<div class="flex flex-col items-center">
+						<span
+							data-unit={unit.key}
+							class="min-w-12 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-center text-lg font-semibold tabular-nums text-accent"
+						>
+							{pad(unit.value)}
+						</span>
+						<span class="mt-1 text-[10px] font-medium uppercase tracking-wider text-white/50">
+							{unit.label}
+						</span>
+					</div>
+				))}
+			</div>
+			<p
+				data-countdown-expired
+				class:list={[
+					'mt-1 text-[11px] font-semibold text-accent',
+					!parts.expired && 'hidden',
+				]}
+			>
+				Promo berakhir
+			</p>
+		</div>
+	)
+}
+
+<script>
+	import { getCountdownParts } from '../../lib/packages';
+
+	const pad = (value: number) => String(value).padStart(2, '0');
+	const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-countdown]'));
+
+	if (nodes.length > 0) {
+		let timer = 0;
+
+		const formatCompact = (parts: ReturnType<typeof getCountdownParts>) =>
+			parts.days > 0
+				? `${parts.days} hari ${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`
+				: `${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;
+
+		const update = () => {
+			let active = false;
+
+			for (const node of nodes) {
+				const deadline = Date.parse(node.dataset.deadline ?? '');
+
+				if (Number.isNaN(deadline)) {
+					continue;
+				}
+
+				const parts = getCountdownParts(deadline);
+
+				if (!parts.expired) {
+					active = true;
+				}
+
+				if (node.dataset.variant === 'compact') {
+					const value = node.querySelector<HTMLElement>('[data-countdown-value]');
+
+					if (value) {
+						value.textContent = parts.expired ? 'Promo berakhir' : formatCompact(parts);
+					}
+				} else {
+					const units = {
+						days: parts.days,
+						hours: parts.hours,
+						minutes: parts.minutes,
+						seconds: parts.seconds,
+					};
+
+					for (const [unit, value] of Object.entries(units)) {
+						const element = node.querySelector<HTMLElement>(`[data-unit="${unit}"]`);
+
+						if (element) {
+							element.textContent = pad(value);
+						}
+					}
+
+					node
+						.querySelector<HTMLElement>('[data-countdown-expired]')
+						?.classList.toggle('hidden', !parts.expired);
+					node.classList.toggle('opacity-60', parts.expired);
+				}
+
+				node.setAttribute(
+					'aria-label',
+					parts.expired
+						? 'Promo berakhir'
+						: `Sisa waktu promo ${parts.days} hari ${parts.hours} jam ${parts.minutes} menit`,
+				);
+			}
+
+			if (!active) {
+				window.clearInterval(timer);
+			}
+		};
+
+		timer = window.setInterval(update, 1000);
+		update();
+	}
+</script>

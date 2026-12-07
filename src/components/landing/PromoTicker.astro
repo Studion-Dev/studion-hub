@@ -2,6 +2,7 @@
 import type { LandingContent } from '../../config/landing';
 import { formatDate } from '../../lib/format';
 import { getSlotState } from '../../lib/packages';
+import Countdown from './Countdown.astro';
 
 interface Props {
 	packages: LandingContent['packages'];
@@ -18,10 +19,6 @@ if (slot.status === 'active') {
 
 	if (deadline) {
 		message += ` • Berakhir ${deadline}`;
-	}
-
-	if (slot.daysLeft !== null) {
-		message += slot.daysLeft === 0 ? ' • Berakhir hari ini' : ` • ${slot.daysLeft} hari lagi`;
 	}
 
 	message += ' • Harga kembali normal setelah kuota habis.';
@@ -50,10 +47,12 @@ const badge = slot.status === 'active' ? 'PROMO' : 'INFO';
 	</div>
 
 	{
-		slot.status === 'active' && slot.daysLeft !== null && (
-			<span class="hidden shrink-0 text-[11px] font-semibold text-accent sm:block">
-				{slot.daysLeft === 0 ? 'Berakhir hari ini' : `${slot.daysLeft} hari lagi`}
-			</span>
+		slot.status === 'active' && slot.deadlineAt !== null && (
+			<Countdown
+				deadlineAt={slot.deadlineAt}
+				variant="compact"
+				class="shrink-0 text-[11px] font-semibold text-accent"
+			/>
 		)
 	}
 </div>

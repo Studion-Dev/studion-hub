@@ -61,7 +61,6 @@ export type LandingContent = {
 		cta: string;
 	};
 	hero: {
-		eyebrow: string;
 		title: string;
 		titleHighlight: string;
 		subtitle: string;
@@ -72,17 +71,17 @@ export type LandingContent = {
 		chips: string[];
 	};
 	stats: {
+		label: string;
 		title: string;
 		subtitle: string;
-		projectsLabel: string;
-		servicesLabel: string;
-		packagesLabel: string;
+		items: { value: string; label: string }[];
 	};
 	projects: {
 		label: string;
 		title: string;
 		subtitle: string;
 		ctaLabel: string;
+		cardLabel: string;
 		items: Project[];
 	};
 	services: {
@@ -131,6 +130,7 @@ export type LandingContent = {
 		points: { title: string; description: string }[];
 		statValue: string;
 		statLabel: string;
+		availability: string;
 	};
 	faq: {
 		label: string;
@@ -178,31 +178,34 @@ export const defaultLandingContent: LandingContent = {
 		cta: 'Konsultasi WA',
 	},
 	hero: {
-		eyebrow: 'Studion Web — Agency Website Development',
-		title: 'Website profesional.',
-		titleHighlight: 'Kencang & siap online.',
+		title: 'Katalog online,',
+		titleHighlight: 'orderan rapi masuk WhatsApp',
 		subtitle:
-			'Membantu business owner memiliki website kustom yang cepat, elegan, dan dirancang untuk meningkatkan kepercayaan calon pelanggan.',
+			'Pelanggan bisa menemukan dan memilih produk dengan mudah dalam satu halaman, lalu lanjut ke WhatsApp dengan pesanan yang sudah tertata. Tampilannya mengikuti brand tokomu.',
 		reassurance: 'Konsultasi awal gratis. Scope, harga, dan timeline dibahas terbuka.',
-		availability: 'Menerima project landing page & company profile baru bulan ini.',
+		availability: 'Katalog online untuk florist',
 		primaryCta: 'Konsultasi gratis via WA',
 		secondaryCta: 'Lihat portofolio',
-		chips: ['High performance', 'Basic SEO ready', 'Mobile responsive', 'Astro + Tailwind'],
+		chips: ['Katalog satu link', 'Pesan rapi ke WA', 'Sesuai brand toko', 'Ramah di HP'],
 	},
 	stats: {
-		title: 'Dipercaya oleh bisnis dari berbagai niche.',
+		label: 'Florist telah online',
+		title: 'Sudah dipakai toko bunga yang rapi mengatur katalognya.',
 		subtitle:
-			'Delapan proyek pilihan yang dirancang untuk travel, florist, interior, dan catering.',
-		projectsLabel: 'Proyek pilihan',
-		servicesLabel: 'Layanan',
-		packagesLabel: 'Paket',
+			'Beberapa toko bunga sudah memakai katalog online ini untuk memajang buket dan menerima pesanan lewat WhatsApp.',
+		items: [
+			{ value: '10+', label: 'Proyek selesai' },
+			{ value: '4', label: 'Langkah mudah' },
+			{ value: '3+', label: 'Pilihan paket' },
+		],
 	},
 	projects: {
-		label: 'Selected works',
-		title: 'Karya pilihan.',
+		label: 'Toko florist pilihan',
+		title: 'Lihat katalog toko bunga yang sudah jadi.',
 		subtitle:
-			'Kumpulan website yang dirancang untuk memperkuat kehadiran digital dan meningkatkan kepercayaan bisnis.',
+			'Setiap contoh dibuat dengan warna dan logo masing-masing toko. Pelanggan bisa memilih produk, lalu lanjut ke WhatsApp dengan pesanan yang sudah rapi.',
 		ctaLabel: 'Lihat detail proyek',
+		cardLabel: 'Florist · Katalog · Pesan WA',
 		items: [
 			{
 				id: 'kembara',
@@ -295,35 +298,35 @@ export const defaultLandingContent: LandingContent = {
 		],
 	},
 	services: {
-		label: 'Layanan',
-		title: 'Value & solusi',
-		titleAccent: 'yang Anda dapat.',
+		label: 'Solusi untuk florist',
+		title: 'Katalog rapi,',
+		titleAccent: 'orderan jelas.',
 		subtitle:
-			'Bukan sekadar website cantik, tapi aset digital yang dirancang untuk performa dan konversi bisnis.',
+			'Bukan sekadar tampilan cantik. Setiap bagian dibuat supaya pelanggan lebih mudah memilih dan owner tidak perlu lagi mengulang jawaban yang sama.',
 		items: [
 			{
-				title: 'Super fast loading',
-				tag: 'Performance',
+				title: 'Semua produk dalam satu link',
+				tag: 'Mudah dicari',
 				description:
-					'Dibangun di atas Astro agar halaman ringan, cepat dibuka, dan nyaman dipakai dari HP.',
+					'Pelanggan tidak perlu lagi membuka PDF atau mencari harga di chat lama. Semua buket ada di satu halaman, bisa difilter per kategori.',
 			},
 			{
-				title: 'Custom UI/UX design',
-				tag: 'Eksklusif',
+				title: 'Tampilan mengikuti toko kamu',
+				tag: 'Sesuai brand',
 				description:
-					'Desain dibuat mengikuti branding bisnis Anda, bukan template pasaran yang dipakai banyak orang.',
+					'Warna, logo, dan gaya foto disesuaikan dengan toko kamu, bukan tampilan template yang dipakai banyak toko lain.',
 			},
 			{
-				title: 'Basic SEO optimized',
-				tag: 'Google ready',
+				title: 'Pesanan langsung masuk WA dengan format jelas',
+				tag: 'Pesan rapi',
 				description:
-					'Struktur HTML semantik, meta tags, dan Open Graph agar website lebih mudah ditemukan dan dibagikan.',
+					'Setiap tombol pesan membawa nama produk dan harga ke WhatsApp, jadi pelanggan tidak lupa menulis detail penting.',
 			},
 			{
-				title: 'Direct WhatsApp CTA',
-				tag: 'Sales ready',
+				title: 'Nyaman dibuka dari bio Instagram',
+				tag: 'Ramah di HP',
 				description:
-					'Tombol dan form diarahkan langsung ke WhatsApp bisnis untuk mempercepat respons calon klien.',
+					'Pelanggan yang membuka dari HP langsung melihat katalog tanpa harus zoom atau scroll berlebihan.',
 			},
 		],
 		customTitle: 'Butuh fitur custom atau integrasi khusus?',
@@ -333,35 +336,35 @@ export const defaultLandingContent: LandingContent = {
 			'Halo Studion Web, saya butuh website dengan fitur custom. Boleh diskusi kebutuhannya?',
 	},
 	process: {
-		label: 'Proses kerja',
-		title: 'Proses kerja',
-		titleAccent: 'terstruktur',
+		label: 'Langkah mudah',
+		title: 'Empat langkah,',
+		titleAccent: 'katalog siap dipakai',
 		subtitle:
-			'Tanpa ribet. Empat langkah jelas untuk membawa ide bisnis Anda menjadi website yang siap tayang.',
+			'Tidak perlu paham teknis. Kamu cukup kirim logo, foto produk, dan informasi bisnis, sisanya kami yang kerjakan.',
 		steps: [
 			{
-				tag: 'Orientasi',
-				title: 'Diskusi & kebutuhan',
+				tag: 'Mulai dari WA',
+				title: 'Kirim logo dan katalog',
 				description:
-					'Diskusi via WhatsApp untuk menggali tujuan bisnis, gaya desain, dan fitur utama yang wajib ada.',
+					'Kirim logo, foto buket, dan daftar harga, bisa dalam bentuk PDF atau foto biasa. Kami bantu rapikan dari bahan yang sudah kamu punya.',
 			},
 			{
-				tag: 'Visualisasi brand',
-				title: 'Desain & layout',
+				tag: 'Warna & logo',
+				title: 'Tampilan disesuaikan brand',
 				description:
-					'Perancangan tata letak visual yang mengutamakan kenyamanan pengunjung dan alur konversi.',
+					'Kami susun tampilan dengan warna dan gaya toko kamu, lalu kamu lihat hasil awalnya sebelum lanjut.',
 			},
 			{
-				tag: 'Eksekusi',
-				title: 'Development & coding',
+				tag: 'Sesuai paket',
+				title: 'Revisi sesuai kebutuhan',
 				description:
-					'Website dibangun dari tampilan responsif sampai tombol dan formulir yang berfungsi dengan lancar.',
+					'Kamu bisa minta perubahan sesuai jatah revisi di paket yang kamu pilih, misalnya ganti foto atau harga.',
 			},
 			{
-				tag: 'Siap tayang',
-				title: 'Uji coba & launching',
+				tag: 'Langsung dipakai',
+				title: 'Siap dibagikan',
 				description:
-					'Anda mencoba langsung websitenya. Setelah detail dirapikan, website resmi dirilis.',
+					'Setelah kamu setuju, link katalog siap dipasang di bio Instagram, dibagikan ke pelanggan, dan dipakai untuk menerima pesanan WA.',
 			},
 		],
 	},
@@ -477,11 +480,11 @@ export const defaultLandingContent: LandingContent = {
 			'Halo Studion Web, saya ingin diskusi penawaran custom sesuai budget yang saya siapkan.',
 	},
 	about: {
-		label: 'Tentang Studion Web',
-		title: 'Solusi simpel',
-		titleAccent: 'untuk bisnis Anda',
+		label: 'Tentang katalog ini',
+		title: 'Katalog sederhana',
+		titleAccent: 'untuk toko bunga yang ingin rapi',
 		lead:
-			'Kami hadir untuk memotong alur rumit pembuatan website. Pendekatan kami personal, langsung ke poin, dan berfokus penuh pada hasil akhir bisnis Anda.',
+			'Kami bantu florist baru dan menengah punya tampilan online yang jelas, tanpa perlu paham teknologi. Pelanggan lebih mudah memilih, dan kamu tetap menerima pesanan lewat WhatsApp seperti biasa.',
 		cardTitle: 'Aset digital terbaik dimulai dari fondasi yang tepat.',
 		paragraphs: [
 			'Banyak UMKM dan brand independen kesulitan berkembang karena website lambat, memakai template pasaran, atau alur transaksinya ribet.',
@@ -489,16 +492,24 @@ export const defaultLandingContent: LandingContent = {
 		],
 		points: [
 			{
-				title: 'Fokus konversi bisnis',
-				description: 'Website dibentuk agar calon klien mudah memahami layanan dan menghubungi Anda.',
+				title: 'Dibuat untuk toko bunga',
+				description:
+					'Dari susunan produk sampai tombol pesan, semuanya disiapkan untuk florist yang masih terima pesanan lewat WhatsApp.',
 			},
 			{
-				title: 'Transparan tanpa hidden fee',
-				description: 'Semua biaya dan kustomisasi dibahas tuntas di awal sebelum proyek dimulai.',
+				title: 'Pesanan tetap lewat WhatsApp',
+				description:
+					'Tidak ada sistem pembayaran online atau dashboard yang harus dipelajari. Kamu tetap terima dan atur pesanan di WA.',
+			},
+			{
+				title: 'Harga jelas sejak awal',
+				description:
+					'Semua biaya dan jumlah revisi sudah tertulis di halaman harga sebelum kamu memutuskan.',
 			},
 		],
 		statValue: '100%',
-		statLabel: 'Tailor-made & performance driven',
+		statLabel: 'Tampilan sesuai brand tokomu',
+		availability: 'Khusus florist dan toko bunga.',
 	},
 	faq: {
 		label: 'FAQ',
@@ -506,32 +517,37 @@ export const defaultLandingContent: LandingContent = {
 		subtitle: 'Informasi seputar proses pengerjaan dan ketentuan proyek.',
 		items: [
 			{
-				question: 'Apakah harga sudah termasuk domain dan hosting?',
+				question: 'Apa bedanya dengan Linktree atau katalog PDF?',
 				answer:
-					'Sudah. Semua paket mencakup setup hosting dan bantuan konfigurasi domain sesuai paket yang dipilih, tanpa biaya tersembunyi.',
+					'Pelanggan bisa dengan mudah melihat semua produk dalam satu halaman, tapi setiap produk punya tombol pesan yang langsung membuka WhatsApp dengan nama produk dan harga sudah tertulis. Pesanan tetap diterima dan diproses lewat WA.',
 			},
 			{
-				question: 'Berapa lama proses pengerjaan websitenya?',
+				question: 'Apakah pelanggan harus daftar akun atau bayar lewat aplikasi?',
 				answer:
-					'Rata-rata 3–7 hari kerja, tergantung kelengkapan materi dan kompleksitas paket yang dipilih.',
+					'Tidak. Pelanggan cukup membuka link, memilih produk, lalu lanjut ke WhatsApp. Pembayaran tetap lewat QRIS toko atau transfer seperti biasa.',
 			},
 			{
-				question: 'Bagaimana kalau saya punya alokasi anggaran khusus?',
+				question: 'Kalau produk saya lebih dari batas paket, bagaimana?',
 				answer:
-					'Bisa didiskusikan. Scope fitur dapat disesuaikan dengan anggaran yang Anda siapkan.',
+					'Kamu bisa menambah produk dengan membeli tambahan batas produk, atau naik ke paket yang lebih tinggi. Detailnya bisa didiskusikan saat konsultasi.',
 			},
 			{
-				question: 'Berapa kali revisi yang saya dapat?',
+				question: 'Apakah saya bisa mengganti harga atau foto produk sendiri?',
 				answer:
-					'Starter 1x, Professional 2x, dan Premium 3x revisi layout & konten sesuai detail paket.',
+					'Perubahan kecil seperti harga dan foto bisa kamu minta kepada kami sesuai jatah revisi di paketmu. Untuk perubahan di luar jatah revisi, bisa dibeli tambahan.',
+			},
+			{
+				question: 'Apa saja yang tidak termasuk dalam harga?',
+				answer:
+					'Custom domain .com, sistem catatan order, kelola katalog, tambahan revisi, dan tambahan produk. Semuanya bisa ditambahkan terpisah jika dibutuhkan.',
 			},
 		],
 	},
 	contact: {
-		label: 'Mulai proyek',
-		title: 'Mari buat',
-		titleAccent: 'website impian',
-		text: 'Punya pertanyaan atau ingin diskusi awal? Hubungi kami lewat WhatsApp atau media sosial.',
+		label: 'Mulai pesan katalog',
+		title: 'Mau katalog',
+		titleAccent: 'yang rapi untuk tokomu?',
+		text: 'Tanyakan apa saja lewat WhatsApp. Kami bantu cek kebutuhan toko kamu dan kasih saran paket yang paling pas.',
 		ctaLabel: 'Konsultasi via WhatsApp',
 		message: 'Halo Studion Web, saya ingin diskusi proyek website.',
 		whatsappDisplay: '+62 898-2177-722',

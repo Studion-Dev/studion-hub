@@ -20,13 +20,13 @@ Konten landing page dibaca dari tabel `site_content`. Setiap baris berisi satu k
 | `seo` | `title`, `description` |
 | `whatsapp` | `number`, `defaultMessage` |
 | `nav` | `portfolio`, `services`, `process`, `pricing`, `about`, `contact`, `cta` |
-| `hero` | `eyebrow`, `title`, `titleHighlight`, `subtitle`, `reassurance`, `availability`, `primaryCta`, `secondaryCta`, `chips[]` |
-| `stats` | `title`, `subtitle`, `projectsLabel`, `servicesLabel`, `packagesLabel` |
-| `projects` | `label`, `title`, `subtitle`, `ctaLabel`, `items[]` |
+| `hero` | `title`, `titleHighlight`, `subtitle`, `reassurance`, `availability`, `primaryCta`, `secondaryCta`, `chips[]` |
+| `stats` | `label`, `title`, `subtitle`, `items[]` (`value`, `label`) |
+| `projects` | `label`, `title`, `subtitle`, `ctaLabel`, `cardLabel`, `items[]` |
 | `services` | `label`, `title`, `titleAccent`, `subtitle`, `items[]`, `customTitle`, `customText`, `customCta`, `customMessage` |
 | `process` | `label`, `title`, `titleAccent`, `subtitle`, `steps[]` |
 | `packages` | `label`, `title`, `subtitle`, `priceNote`, `note`, `slots`, `items[]`, `customTitle`, `customText`, `customCta`, `customMessage` |
-| `about` | `label`, `title`, `titleAccent`, `lead`, `cardTitle`, `paragraphs[]`, `points[]`, `statValue`, `statLabel` |
+| `about` | `label`, `title`, `titleAccent`, `lead`, `cardTitle`, `paragraphs[]`, `points[]`, `statValue`, `statLabel`, `availability` |
 | `faq` | `label`, `title`, `subtitle`, `items[]` |
 | `contact` | `label`, `title`, `titleAccent`, `text`, `ctaLabel`, `message`, `whatsappDisplay`, `instagramLabel`, `instagramUrl`, `facebookLabel`, `facebookUrl` |
 | `footer` | `tagline`, `status`, `note` |
@@ -97,7 +97,9 @@ Konten landing page dibaca dari tabel `site_content`. Setiap baris berisi satu k
 }
 ```
 
-Saat `taken >= total` atau tanggal `endsAt` sudah lewat, landing memakai `normalPrice` dan banner promo diganti catatan “Kuota promo sudah habis” / “Promo berakhir”. Total kuota dan deadline bisa diubah lewat admin. `excludedFeatures` tampil sebagai bagian “Belum termasuk”.
+Saat `taken >= total` atau tanggal `endsAt` sudah lewat, landing memakai `normalPrice` dan banner promo diganti catatan “Kuota promo sudah habis” / “Promo berakhir”. Total kuota dan deadline bisa diubah lewat admin. Selama promo aktif dan `endsAt` terisi, hitung mundur tampil di ticker atas dan kartu section Harga; hitung mundur berhenti dan berubah menjadi “Promo berakhir” saat waktunya habis. `excludedFeatures` tampil sebagai bagian “Belum termasuk”.
+
+`stats.items[]` memakai `value` (contoh `"10+"`) dan `label`. Jangan mengandalkan hitungan otomatis karena angkanya bisa berbeda dari jumlah kartu. `projects.cardLabel` dipakai sebagai badge di setiap kartu proyek. `about.availability` adalah teks pill di bawah kartu Tentang.
 
 `about.points[]` memakai `title` dan `description`. `faq.items[]` memakai `question` dan `answer`.
 
@@ -113,7 +115,7 @@ Ganti URL demo dummy di komponen `src/pages/portofolio/[slug].astro` saat demo a
 
 ## Data default
 
-Default di `src/config/landing.ts` mengikuti konten portfolio Studion Web: 8 proyek, 4 layanan, 4 langkah proses, dan 3 paket (Starter Rp800.000, Professional Rp1.200.000, Premium Rp1.900.000). Nomor WhatsApp dan tautan sosial juga memakai kontak portfolio. Periksa kembali sebelum publikasi.
+Default di `src/config/landing.ts` memakai copy landing katalog florist: 8 proyek dummy, 4 solusi, 4 langkah, dan 3 paket. Proyek non-florist tetap ada di grid (badge kartu disamakan), sedangkan ticker social proof hanya menampilkan proyek kategori `Florist`. Nomor WhatsApp dan tautan sosial masih memakai kontak Studion Web. Periksa kembali sebelum publikasi.
 
 Gambar proyek belum dipakai; kartu proyek memakai mockup browser abstrak. Kalau nanti ada screenshot asli, tambahkan lewat `astro:assets`.
 

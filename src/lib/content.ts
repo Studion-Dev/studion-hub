@@ -24,7 +24,6 @@ const navSchema = z.object({
 });
 
 const heroSchema = z.object({
-	eyebrow: z.string().trim().min(1).max(120),
 	title: z.string().trim().min(1).max(120),
 	titleHighlight: z.string().trim().min(1).max(160),
 	subtitle: z.string().trim().min(1).max(400),
@@ -36,11 +35,18 @@ const heroSchema = z.object({
 });
 
 const statsSchema = z.object({
-	title: z.string().trim().min(1).max(120),
+	label: z.string().trim().min(1).max(60),
+	title: z.string().trim().min(1).max(160),
 	subtitle: z.string().trim().min(1).max(300),
-	projectsLabel: z.string().trim().min(1).max(60),
-	servicesLabel: z.string().trim().min(1).max(60),
-	packagesLabel: z.string().trim().min(1).max(60),
+	items: z
+		.array(
+			z.object({
+				value: z.string().trim().min(1).max(12),
+				label: z.string().trim().min(1).max(60),
+			}),
+		)
+		.min(3)
+		.max(3),
 });
 
 const projectSchema = z.object({
@@ -63,6 +69,7 @@ const projectsSchema = z.object({
 	title: z.string().trim().min(1).max(120),
 	subtitle: z.string().trim().min(1).max(300),
 	ctaLabel: z.string().trim().min(1).max(60),
+	cardLabel: z.string().trim().min(1).max(60),
 	items: z.array(projectSchema).min(1).max(16),
 });
 
@@ -157,6 +164,7 @@ const aboutSchema = z.object({
 		.max(4),
 	statValue: z.string().trim().min(1).max(20),
 	statLabel: z.string().trim().min(1).max(120),
+	availability: z.string().trim().min(1).max(200),
 });
 
 const faqSchema = z.object({
